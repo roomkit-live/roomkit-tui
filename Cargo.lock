@@ -519,6 +519,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "92d699e522242e69e3003b94ecc1f960f3a5e015aa7c5d7486e65ad01dd94f5e"
 
 [[package]]
+name = "futures-sink"
+version = "0.3.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1944426bf7d03f1d14f708785e4b33efd750b36d48a157b836b3efc15ede8e1d"
+
+[[package]]
 name = "futures-task"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -531,6 +537,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0d50a92467f8ba5dd6e3ee5d4bd04d73ab2e4e1c44474a0674821dfce14b79bc"
 dependencies = [
  "futures-core",
+ "futures-sink",
  "futures-task",
  "pin-project-lite",
  "slab",
@@ -1430,7 +1437,7 @@ dependencies = [
 [[package]]
 name = "roomkit"
 version = "0.3.0"
-source = "git+https://github.com/roomkit-live/roomkit-rs?rev=e6f92c6dba1cb158ff2cc8d734038a1100402ceb#e6f92c6dba1cb158ff2cc8d734038a1100402ceb"
+source = "git+https://github.com/roomkit-live/roomkit-rs?rev=5a91d0e255a65dda18252d9b833f7f8d0915182b#5a91d0e255a65dda18252d9b833f7f8d0915182b"
 dependencies = [
  "futures-core",
  "getrandom 0.4.3",
@@ -1449,7 +1456,7 @@ dependencies = [
 [[package]]
 name = "roomkit-ai"
 version = "0.3.0"
-source = "git+https://github.com/roomkit-live/roomkit-rs?rev=e6f92c6dba1cb158ff2cc8d734038a1100402ceb#e6f92c6dba1cb158ff2cc8d734038a1100402ceb"
+source = "git+https://github.com/roomkit-live/roomkit-rs?rev=5a91d0e255a65dda18252d9b833f7f8d0915182b#5a91d0e255a65dda18252d9b833f7f8d0915182b"
 dependencies = [
  "base64",
  "fancy-regex 0.20.2",
@@ -1470,7 +1477,7 @@ dependencies = [
 [[package]]
 name = "roomkit-core"
 version = "0.3.0"
-source = "git+https://github.com/roomkit-live/roomkit-rs?rev=e6f92c6dba1cb158ff2cc8d734038a1100402ceb#e6f92c6dba1cb158ff2cc8d734038a1100402ceb"
+source = "git+https://github.com/roomkit-live/roomkit-rs?rev=5a91d0e255a65dda18252d9b833f7f8d0915182b#5a91d0e255a65dda18252d9b833f7f8d0915182b"
 dependencies = [
  "jiff",
  "serde",
@@ -1484,11 +1491,12 @@ dependencies = [
 [[package]]
 name = "roomkit-providers-client"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/roomkit-live/roomkit-providers?rev=2807cedc7b380b6c838442324416929f4ef5495a#2807cedc7b380b6c838442324416929f4ef5495a"
+source = "git+https://github.com/roomkit-live/roomkit-providers?rev=bb1cfd6705b8ae57e3fcb1cf28688d747a75dc1e#bb1cfd6705b8ae57e3fcb1cf28688d747a75dc1e"
 dependencies = [
  "futures-core",
  "jiff",
  "reqwest",
+ "roomkit",
  "roomkit-ai",
  "roomkit-core",
  "roomkit-providers-http",
@@ -1504,7 +1512,7 @@ dependencies = [
 [[package]]
 name = "roomkit-providers-http"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/roomkit-live/roomkit-providers?rev=2807cedc7b380b6c838442324416929f4ef5495a#2807cedc7b380b6c838442324416929f4ef5495a"
+source = "git+https://github.com/roomkit-live/roomkit-providers?rev=bb1cfd6705b8ae57e3fcb1cf28688d747a75dc1e#bb1cfd6705b8ae57e3fcb1cf28688d747a75dc1e"
 dependencies = [
  "openssl-probe",
  "rustls",
@@ -1517,8 +1525,9 @@ dependencies = [
 [[package]]
 name = "roomkit-providers-openai"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/roomkit-live/roomkit-providers?rev=2807cedc7b380b6c838442324416929f4ef5495a#2807cedc7b380b6c838442324416929f4ef5495a"
+source = "git+https://github.com/roomkit-live/roomkit-providers?rev=bb1cfd6705b8ae57e3fcb1cf28688d747a75dc1e#bb1cfd6705b8ae57e3fcb1cf28688d747a75dc1e"
 dependencies = [
+ "futures-util",
  "reqwest",
  "roomkit",
  "roomkit-ai",
@@ -1526,13 +1535,14 @@ dependencies = [
  "roomkit-providers-client",
  "serde",
  "serde_json",
+ "tokio",
  "tracing",
 ]
 
 [[package]]
 name = "roomkit-providers-sqlite"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/roomkit-live/roomkit-providers?rev=2807cedc7b380b6c838442324416929f4ef5495a#2807cedc7b380b6c838442324416929f4ef5495a"
+source = "git+https://github.com/roomkit-live/roomkit-providers?rev=bb1cfd6705b8ae57e3fcb1cf28688d747a75dc1e#bb1cfd6705b8ae57e3fcb1cf28688d747a75dc1e"
 dependencies = [
  "roomkit",
  "roomkit-core",
