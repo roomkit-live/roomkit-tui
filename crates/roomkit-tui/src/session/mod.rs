@@ -35,7 +35,7 @@ pub(crate) use bounds::bounded;
 pub use input::SessionError;
 pub(crate) use input::{INPUT_TOO_LONG, MAX_INPUT_BYTES};
 pub use steering::Steering;
-pub(crate) use thinking::ThoughtState;
+pub use thinking::ThoughtState;
 
 use crate::{
     ChoicePicker, CommandMenu, FormState, OperationObservation, PanelState, SessionObserver,

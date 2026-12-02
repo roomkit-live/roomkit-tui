@@ -275,7 +275,7 @@ impl Session {
 
     /// Whether `command` invokes an advertised command that takes no choices,
     /// so pressing Enter on its completion can send it directly.
-    pub(crate) fn is_complete_invocation(&self, command: &Command) -> bool {
+    pub fn is_complete_invocation(&self, command: &Command) -> bool {
         matches!(command, Command::Invoke { name, .. } if self.snapshot.as_ref().is_some_and(
             |snapshot| snapshot.commands.iter().any(|spec| spec.name == *name && spec.choices.is_empty())
         ))
@@ -384,10 +384,15 @@ impl Session {
 
     /// Insert the highlighted completion. This never sends an execution request.
     pub fn accept_completion(&mut self) -> bool {
+        self.accept_completion_at(self.menu.selected)
+    }
+
+    /// Insert the visible command completion chosen by a pointer or keyboard.
+    pub fn accept_completion_at(&mut self, index: usize) -> bool {
         if !self.menu.visible {
             return false;
         }
-        let Some(entry) = self.menu.entries.get(self.menu.selected).cloned() else {
+        let Some(entry) = self.menu.entries.get(index).cloned() else {
             return false;
         };
         self.editor.set(entry.replacement);

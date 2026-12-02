@@ -30,7 +30,8 @@ pub(super) struct Thoughts {
 
 /// How a reasoning block reads now.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum ThoughtState {
+#[non_exhaustive]
+pub enum ThoughtState {
     /// The model is still writing it, for this long so far when known.
     Open(Option<Duration>),
     /// It ended after this long, when known.
@@ -169,7 +170,7 @@ impl Session {
     }
 
     /// How the block `block` reads at `now`.
-    pub(crate) fn thought_state(&self, block: &Thinking, now: Duration) -> ThoughtState {
+    pub fn thought_state(&self, block: &Thinking, now: Duration) -> ThoughtState {
         let thought = self
             .thoughts
             .blocks

@@ -83,20 +83,20 @@ impl Session {
 
     /// A current measurement, or the last known one explicitly marked stale.
     /// Previous context is presentation-only and never becomes current usage.
-    pub(crate) fn displayed_context(&self) -> Option<(&ContextUsage, bool)> {
+    pub fn displayed_context(&self) -> Option<(&ContextUsage, bool)> {
         self.context()
             .map(|usage| (usage, false))
             .or_else(|| self.gauge.previous.as_ref().map(|usage| (usage, true)))
     }
 
     /// Why the latest run failed, even if compaction has since updated its estimate.
-    pub(crate) fn run_exceeded_context(&self) -> bool {
+    pub fn run_exceeded_context(&self) -> bool {
         self.gauge.refusal != super::measures::Refusal::None
     }
 
     /// Whether the latest run's request was refused past the model's context
     /// window: no measurement of it will come.
-    pub(crate) fn context_exceeded(&self) -> bool {
+    pub fn context_exceeded(&self) -> bool {
         self.gauge.refusal == super::measures::Refusal::Current
     }
 }

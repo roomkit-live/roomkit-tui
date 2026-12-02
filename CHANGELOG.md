@@ -6,6 +6,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Native frontends can reuse input recall, reasoning timing and the last reported context after a refusal.
+
 - Embedders can display and navigate the terminal's host-provided input completions and invoke an exact filtered choice.
 
 - Other frontends can use the terminal's send-now behavior through `Session::send_after_interruption`, `send_waiting`, `Session::keep_draft` and `Session::handed_to_a_live_turn`.

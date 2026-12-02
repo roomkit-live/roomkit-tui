@@ -44,6 +44,11 @@ impl Editor {
 
     /// Remember successfully submitted text; keep at most 100 input entries.
     pub fn submitted(&mut self) {
+        self.remember_input();
+        self.clear();
+    }
+
+    pub(crate) fn remember_input(&mut self) {
         let entry = HistoryInput {
             text: self.text.clone(),
             restored: self.restored_input,
@@ -55,7 +60,13 @@ impl Editor {
                 self.history.remove(0);
             }
         }
-        self.clear();
+        self.history_position = None;
+        self.browsing_history = false;
+    }
+
+    pub(crate) fn set_message(&mut self, text: String) {
+        self.set(text);
+        self.restored_input = !self.text.is_empty();
     }
 
     /// Navigate submitted inputs while preserving the unfinished draft.

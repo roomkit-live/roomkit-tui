@@ -39,7 +39,9 @@ pub use panel::PanelState;
 pub use picker::ChoicePicker;
 pub use question::QuestionCard;
 pub use roomkit_tui_transport::{Client, Host, connection};
-pub use session::{APPROVAL_ARMING_DELAY, Focus, Limits, Session, SessionError, Steering};
+pub use session::{
+    APPROVAL_ARMING_DELAY, Focus, Limits, Session, SessionError, Steering, ThoughtState,
+};
 pub use sidebar::SidebarState;
 pub use status::TerminalStatus;
 pub use terminal::{
