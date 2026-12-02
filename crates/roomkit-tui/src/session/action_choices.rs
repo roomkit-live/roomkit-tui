@@ -1,5 +1,5 @@
 //! A first-argument lookup belongs to one editing gesture and one conversation.
-use super::{Focus, Session, bounded};
+use super::{Session, bounded};
 use crate::{menu::MenuEntry, picker::bounded_choices};
 use roomkit_tui_protocol::{Choice, Command, RequestId};
 
@@ -22,9 +22,15 @@ impl Session {
         self.action_choices.is_some()
     }
 
-    pub(crate) fn chosen_action(&self) -> Option<Command> {
+    /// Visible first-argument choices for the current host-defined input action.
+    pub fn input_choices(&self) -> Option<&crate::CommandMenu> {
+        (self.choosing_action_argument() && self.menu.is_visible()).then_some(&self.menu)
+    }
+
+    /// Invoke the exact choice at this index in the current filtered list.
+    pub fn input_choice(&self, index: usize) -> Option<Command> {
+        let entry = self.input_choices()?.entries().get(index)?;
         let action = self.input_action()?;
-        let entry = self.menu.entries().get(self.menu.selected())?;
         Some(Command::Invoke {
             name: action.command.clone(),
             arguments: entry
@@ -36,10 +42,7 @@ impl Session {
     }
 
     pub(crate) fn choice_request(&self) -> Option<Command> {
-        if self.focus() != Focus::Composer
-            || !self.menu.visible
-            || !matches!(self.action_choices.as_ref()?.state, Lookup::New)
-        {
+        if !self.menu.visible || !matches!(self.action_choices.as_ref()?.state, Lookup::New) {
             return None;
         }
         Some(Command::CompleteInput {

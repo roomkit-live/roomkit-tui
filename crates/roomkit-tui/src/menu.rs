@@ -124,8 +124,13 @@ impl CommandMenu {
         self.selected = self.selected.min(self.entries.len().saturating_sub(1));
     }
 
+    /// Loading, unavailable or empty-catalogue text supplied for the visible menu.
+    pub fn empty_message(&self) -> Option<&str> {
+        self.empty_message.as_deref()
+    }
+
     /// Move the highlight, wrapping at either end of the result list.
-    pub(crate) fn navigate(&mut self, backwards: bool) {
+    pub fn navigate(&mut self, backwards: bool) {
         if self.entries.is_empty() {
             return;
         }
@@ -137,7 +142,7 @@ impl CommandMenu {
     }
 
     /// Hide the menu until the draft changes, preserving the draft itself.
-    pub(crate) fn dismiss(&mut self) {
+    pub fn dismiss(&mut self) {
         self.dismissed = Some(self.query.clone());
         self.visible = false;
     }

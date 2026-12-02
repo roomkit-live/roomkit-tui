@@ -343,6 +343,11 @@ impl Session {
         &self.menu
     }
 
+    /// Move or dismiss the composer menu without changing the draft.
+    pub fn menu_mut(&mut self) -> &mut CommandMenu {
+        &mut self.menu
+    }
+
     /// The host's open choice selector.
     pub fn picker(&self) -> Option<&ChoicePicker> {
         self.picker.as_ref()

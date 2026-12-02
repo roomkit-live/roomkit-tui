@@ -41,6 +41,12 @@ pub(super) fn composer_key(
 
 /// One read-only lookup per first argument being edited, including after paste.
 pub(super) fn request_choices(session: &mut Session, client: &Client) -> bool {
+    session.focus() == crate::Focus::Composer && request_input_choices(session, client)
+}
+
+/// Fetch the host's first-argument choices once per editing gesture. Call only
+/// while the frontend is showing its composer. Replies are matched by the session.
+pub fn request_input_choices(session: &mut Session, client: &Client) -> bool {
     let Some(command) = session.choice_request() else {
         return false;
     };
@@ -185,7 +191,7 @@ pub fn send_waiting(session: &mut Session, client: &Client, now: Duration) -> bo
 /// Activate only the selected address. The host opens its form or conversation;
 /// text already following an address takes the ordinary submission path.
 fn choose_argument(session: &mut Session, client: &Client) {
-    if let Some(command) = session.chosen_action() {
+    if let Some(command) = session.input_choice(session.menu().selected()) {
         send(session, client, command, true);
     }
 }
