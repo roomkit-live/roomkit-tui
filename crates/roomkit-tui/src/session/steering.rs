@@ -45,7 +45,7 @@ impl Session {
     /// on an empty composer cuts that turn to answer what it was handed, on a
     /// host that can. A message the turn read counts: the model may go on
     /// without answering it.
-    pub(crate) fn handed_to_a_live_turn(&self) -> Option<&MessageId> {
+    pub fn handed_to_a_live_turn(&self) -> Option<&MessageId> {
         let handed = self.handed.as_ref()?;
         let can_answer = self
             .snapshot

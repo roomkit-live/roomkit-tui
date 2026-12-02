@@ -6,6 +6,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Other frontends can use the terminal's send-now behavior through `Session::send_after_interruption`, `send_waiting`, `Session::keep_draft` and `Session::handed_to_a_live_turn`.
+
 ### Added
 
 - A failed run shows a context-limit status with an optional host action. For llama.cpp refusals, diagnostics report the requested tokens and server capacity when available.

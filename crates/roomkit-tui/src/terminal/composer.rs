@@ -161,7 +161,7 @@ fn send_now(session: &mut Session, client: &Client) {
 /// Move the waiting draft on: cut a run that started since, or send the
 /// draft once nothing runs any more. It stays in the composer until the host
 /// takes it. Whether it acted.
-pub(super) fn send_waiting(session: &mut Session, client: &Client, now: Duration) -> bool {
+pub fn send_waiting(session: &mut Session, client: &Client, now: Duration) -> bool {
     if let Some(run) = session.run_to_cut() {
         interrupt_run(session, client, run);
         return true;

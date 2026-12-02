@@ -42,6 +42,6 @@ pub use roomkit_tui_transport::{Client, Host, connection};
 pub use session::{APPROVAL_ARMING_DELAY, Focus, Limits, Session, SessionError, Steering};
 pub use sidebar::SidebarState;
 pub use status::TerminalStatus;
-pub use terminal::{ExitReason, run, run_with_observer, run_with_options};
+pub use terminal::{ExitReason, run, run_with_observer, run_with_options, send_waiting};
 
 pub use roomkit_tui_protocol as protocol;

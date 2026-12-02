@@ -68,7 +68,7 @@ impl Session {
 
     /// Keep the draft for once nothing runs. Pressed again for the same
     /// draft, nothing changes.
-    pub(crate) fn send_after_interruption(&mut self) -> Result<(), SessionError> {
+    pub fn send_after_interruption(&mut self) -> Result<(), SessionError> {
         let snapshot = self.snapshot.as_ref().ok_or(SessionError::WaitingForHost)?;
         if self.sends_after_interruption() {
             return Ok(());
@@ -77,7 +77,7 @@ impl Session {
         if answers && self.handed_to_a_live_turn().is_none() {
             return Err(SessionError::EmptyMessage);
         }
-        if self.is_executing() && !snapshot.can_interrupt {
+        if self.is_executing() && !(snapshot.can_interrupt && snapshot.can_cut_to_send) {
             return Err(SessionError::NotInterruptible);
         }
         self.waiting = Some(Waiting {
@@ -93,7 +93,7 @@ impl Session {
     }
 
     /// Send nothing after the interruption; the draft stays.
-    pub(crate) fn keep_draft(&mut self) {
+    pub fn keep_draft(&mut self) {
         self.waiting = None;
     }
 
