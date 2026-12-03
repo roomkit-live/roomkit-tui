@@ -83,7 +83,7 @@ fn consecutive_calls_replace_the_visible_intent_without_erasing_history() {
     let text = frame.lines.join("\n");
     assert!(text.contains("Reading the selected document"));
     assert!(!text.contains("Looking for documents"));
-    assert!(!text.contains("unknown-domain-tool"));
+    assert!(text.contains("unknown-domain-tool · Reading the selected document"));
     assert!(text.contains("Three records"));
     assert_eq!(frame.tool_targets.len(), 1);
     assert_eq!(session.snapshot().unwrap().items.len(), 2);
@@ -222,8 +222,9 @@ fn old_calls_use_tool_names_and_unicode_intents_stay_plain_and_bounded() {
             .iter()
             .all(|line| line.width() <= 48 && !line.contains('\x1b'))
     );
-    assert!(frame.lines.join("\n").contains("Recherche 文档"));
-    assert!(!frame.lines.join("\n").contains("unknown-domain-tool"));
+    assert!(frame.lines.join("\n").contains("unknown-domain-tool"));
+    let wide = draw(&session, 100);
+    assert!(wide.lines.join("\n").contains("Recherche 文档"));
     let snapshot = session.snapshot().unwrap();
     let restored: Snapshot =
         serde_json::from_str(&serde_json::to_string(snapshot).unwrap()).unwrap();
