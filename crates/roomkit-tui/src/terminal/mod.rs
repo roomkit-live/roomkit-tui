@@ -8,6 +8,8 @@ mod keys;
 mod mouse;
 mod requests;
 mod screen;
+mod waveform;
+pub(crate) use waveform::FALLBACK_SPAN as VOICE_WAVEFORM;
 #[cfg(test)]
 mod tests;
 

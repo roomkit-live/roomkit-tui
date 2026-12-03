@@ -24,6 +24,7 @@ pub(super) struct Terminal {
     /// Whether the keyboard protocol is pushed: removed once, by the panic
     /// hook or the drop that follows it, never twice.
     keyboard: Arc<AtomicBool>,
+    waveform: super::waveform::Renderer,
 }
 
 impl Terminal {
@@ -50,6 +51,7 @@ impl Terminal {
             previous_colors_disabled,
             previous_hook: Some(install_panic_hook(mouse, keyboard.clone())),
             keyboard,
+            waveform: super::waveform::Renderer::new(colors),
         };
         execute!(
             terminal.stdout,
@@ -86,6 +88,7 @@ impl Terminal {
     pub fn invalidate(&mut self) {
         self.previous = None;
         self.clear = true;
+        self.waveform.invalidate_size();
     }
 
     pub fn draw(&mut self, frame: &render::Frame) -> io::Result<()> {
@@ -107,13 +110,16 @@ impl Terminal {
             if self.previous.as_ref().and_then(|old| old.spans.get(row)) == Some(spans) {
                 continue;
             }
+            let screen_row = u16::try_from(row).unwrap_or(u16::MAX);
             queue!(
                 self.stdout,
-                cursor::MoveTo(0, u16::try_from(row).unwrap_or(u16::MAX)),
+                cursor::MoveTo(0, screen_row),
                 terminal::Clear(terminal::ClearType::CurrentLine)
             )?;
-            for span in spans {
-                self.span(span)?;
+            for (index, span) in spans.iter().enumerate() {
+                let badge =
+                    super::waveform::Renderer::is_header_badge(index, span, spans.get(index + 1));
+                self.span(span, screen_row, badge)?;
             }
         }
         if let Some((col, row)) = frame.cursor {
@@ -124,7 +130,7 @@ impl Terminal {
         Ok(())
     }
 
-    fn span(&mut self, span: &render::Span) -> io::Result<()> {
+    fn span(&mut self, span: &render::Span, row: u16, waveform_badge: bool) -> io::Result<()> {
         let colors = self.options.color == ColorMode::Always;
         let mut appearance = appearance(span.tone, &self.options.theme, colors);
         for (enabled, attribute) in [
@@ -138,7 +144,15 @@ impl Terminal {
             }
         }
         queue!(self.stdout, style::SetStyle(appearance))?;
-        super::hyperlinks::print(&mut self.stdout, span)?;
+        let rendered_inline = waveform_badge
+            && self.waveform.print(
+                &mut self.stdout,
+                foreground(span.tone, &self.options.theme),
+                row,
+            )?;
+        if !rendered_inline {
+            super::hyperlinks::print(&mut self.stdout, span)?;
+        }
         queue!(self.stdout, style::SetAttribute(style::Attribute::Reset))
     }
 }
@@ -253,6 +267,7 @@ impl Drop for Terminal {
         if let Some(status) = &mut self.status {
             let _ = status.clear(&mut self.stdout);
         }
+        let _ = self.waveform.cleanup(&mut self.stdout);
         restore(
             &mut self.stdout,
             self.options.selection == SelectionMode::CopyOnSelect,

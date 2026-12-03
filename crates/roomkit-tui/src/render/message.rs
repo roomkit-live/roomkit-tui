@@ -20,9 +20,24 @@ pub(super) fn render(view: &View<'_>, message: &Message, cols: usize) -> Vec<Lin
     } else {
         String::new()
     };
+    let voice = message.actor.as_str() == "voice:gpt-live";
     let mut lines = Vec::new();
     if own {
         lines.push(line(" ".repeat(cols), Tone::Input));
+    } else if voice {
+        let cut = message.text.starts_with("⏸ ");
+        if cut || message.text.starts_with("🔊 ") {
+            let mut header = vec![
+                span(crate::terminal::VOICE_WAVEFORM, Tone::Muted),
+                span("GPT-Live · audio", Tone::Accent),
+            ];
+            if cut {
+                header.push(span(" · interrupted", Tone::Muted));
+            }
+            lines.push(header);
+        } else {
+            lines.push(line(" ● GPT-Live", Tone::Accent));
+        }
     } else {
         lines.push(line(
             format!(" ● {}", session.actor_name(&message.actor)),
@@ -34,6 +49,28 @@ pub(super) fn render(view: &View<'_>, message: &Message, cols: usize) -> Vec<Lin
         ));
     }
     let width = cols.saturating_sub(4 + gutter.width());
+    // Older conversations exposed the speaker glyph to the coding model, which
+    // could imitate it. Only the host-assigned voice author owns a speaker badge.
+    let cleaned;
+    let message = if snapshot.local_actor.as_ref() != Some(&message.actor)
+        && let Some(body) = message
+            .text
+            .strip_prefix(if voice && message.text.starts_with("⏸ ") {
+                "⏸"
+            } else {
+                "🔊"
+            })
+        && (body.is_empty() || body.starts_with(char::is_whitespace))
+    {
+        cleaned = {
+            let mut m = message.clone();
+            m.text = body.trim_start().to_owned();
+            m
+        };
+        &cleaned
+    } else {
+        message
+    };
     let mut content = view
         .renderers
         .message_body(message, width, options.markdown);
@@ -45,7 +82,11 @@ pub(super) fn render(view: &View<'_>, message: &Message, cols: usize) -> Vec<Lin
             // Reuse the composer's foreground/background pair, including its
             // monochrome contrast. Preserve Markdown emphasis and visible text.
             for part in &mut text {
-                part.tone = Tone::Input;
+                part.tone = if message.id.as_str().starts_with("voice-input-") {
+                    Tone::InputPrompt
+                } else {
+                    Tone::Input
+                };
             }
             text.insert(
                 0,
@@ -62,6 +103,13 @@ pub(super) fn render(view: &View<'_>, message: &Message, cols: usize) -> Vec<Lin
             let used = text.iter().map(|part| part.text.width()).sum::<usize>();
             text.push(span(" ".repeat(cols.saturating_sub(used)), Tone::Input));
         } else {
+            if voice {
+                for part in &mut text {
+                    if part.tone == Tone::Text {
+                        part.tone = Tone::Accent;
+                    }
+                }
+            }
             text.insert(0, span("   ", Tone::Text));
         }
         lines.push(text);

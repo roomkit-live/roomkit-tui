@@ -375,3 +375,165 @@ fn composer_renders_attachment_labels_without_payloads() {
         }
     }
 }
+
+#[test]
+fn voice_sits_at_the_right_edge_while_dictation_and_keyboard_share_the_prompt() {
+    let mut s = voice_session();
+    s.editor.insert("café");
+    let renderers = Renderers::default();
+    let options = crate::UiOptions {
+        input_prompt: "›".into(),
+        ..Default::default()
+    };
+    let frame = |s: &crate::Session| {
+        render::screen_with_options(s, 64, 22, &renderers, &options, std::time::Duration::ZERO)
+    };
+    let before = frame(&s);
+    let row = usize::from(before.cursor.unwrap().1);
+    for label in [
+        "Mic · connecting",
+        "Mic · listening",
+        "Mic › bonjour",
+        "GPT-Live · speaking",
+    ] {
+        s.apply(Event::BackgroundChanged {
+            conversation: "room-a".into(),
+            status: Some(BackgroundStatus::new(label, "voice", "stop")),
+        });
+        let shown = frame(&s);
+        assert_eq!(before.cursor, shown.cursor);
+        assert!(shown.lines[row].starts_with("  › café"));
+        assert!(shown.lines[row].ends_with(" Voice  "));
+        assert_eq!(shown.lines[row].width(), 64);
+        assert!(shown.spans[row].iter().any(|p| p.text.trim() == "Voice"
+            && p.tone == render::Tone::Placeholder
+            && !p.emphasis.italic));
+        if label == "Mic › bonjour" {
+            assert!(shown.lines[row].starts_with("  › café bonjour"));
+            assert!(shown.spans[row].iter().any(|p| p.text.contains("bonjour")
+                && p.emphasis.italic
+                && p.tone == render::Tone::InputPrompt));
+        }
+    }
+    s.apply(Event::BackgroundChanged {
+        conversation: "room-a".into(),
+        status: None,
+    });
+    assert_eq!(frame(&s).lines[row], before.lines[row]);
+    assert!(matches!(s.input_command().unwrap(),Command::Submit{text,..} if text=="café"));
+}
+
+#[test]
+fn a_wrapped_draft_keeps_one_voice_indicator_outside_the_editable_columns() {
+    let mut s = voice_session();
+    s.editor.insert(&"界".repeat(32));
+    s.apply(Event::BackgroundChanged {
+        conversation: "room-a".into(),
+        status: Some(BackgroundStatus::new("Mic · listening", "voice", "stop")),
+    });
+    let renderers = Renderers::default();
+    for (cols, marker) in [(12, "· "), (24, " Voice  ")] {
+        let frame = render::screen(&s, cols, 24, &renderers);
+        let marked: Vec<_> = frame
+            .lines
+            .iter()
+            .filter(|row| row.ends_with(marker))
+            .collect();
+        assert_eq!(marked.len(), 1);
+        assert_eq!(marked[0].width(), usize::from(cols));
+        assert!(marked[0].contains('界'));
+        let (x, y) = frame.cursor.unwrap();
+        assert!(usize::from(x) < usize::from(cols) - marker.width());
+        assert!(!frame.lines[usize::from(y)].ends_with(marker));
+    }
+}
+
+#[test]
+fn only_played_captions_have_a_static_waveform() {
+    use std::time::Duration;
+    let mut s = voice_session();
+    for (id, actor, text) in [
+        ("v", "voice:gpt-live", "🔊 Je regarde."),
+        ("cut", "voice:gpt-live", "⏸ La première étape"),
+        ("silent", "voice:gpt-live", "Un instant."),
+        ("written", "agent", "🔊 Bonne question."),
+    ] {
+        s.apply(Event::Item {
+            conversation: "room-a".into(),
+            item: Item::Message(Message::new(id, actor, text)),
+        });
+    }
+    s.apply(Event::BackgroundChanged {
+        conversation: "room-a".into(),
+        status: Some(BackgroundStatus::new(
+            "GPT-Live · speaking",
+            "voice",
+            "stop",
+        )),
+    });
+    let renderers = Renderers::default();
+    let frame = |s: &crate::Session, animations, elapsed| {
+        let opts = crate::UiOptions {
+            animations,
+            ..Default::default()
+        };
+        render::screen_with_options(s, 80, 32, &renderers, &opts, elapsed)
+    };
+    let initial = frame(&s, true, Duration::ZERO);
+    let at = |text: &str| {
+        initial
+            .lines
+            .iter()
+            .position(|line| line.contains(text))
+            .unwrap()
+    };
+    let header = at("Je regarde.") - 1;
+    assert!(initial.lines[header].contains("⠺⠗ GPT-Live · audio"));
+    assert!(
+        initial.spans[header]
+            .iter()
+            .any(|part| part.tone == render::Tone::Muted && part.text.trim() == "⠺⠗")
+    );
+    assert!(
+        initial.lines[at("La première étape") - 1].contains("⠺⠗ GPT-Live · audio · interrupted")
+    );
+    assert_eq!(
+        initial
+            .lines
+            .iter()
+            .filter(|line| line.contains("⠺⠗"))
+            .count(),
+        2
+    );
+    assert!(initial.lines[at("Bonne question.") - 1].contains("Researcher"));
+    assert!(initial.lines.iter().all(|line| !line.contains(['⏸', '🔊'])));
+    assert!(
+        initial.spans[at("Je regarde.")]
+            .iter()
+            .any(|p| p.text.contains("Je regarde.") && p.tone == render::Tone::Accent)
+    );
+    for animations in [true, false] {
+        assert_eq!(
+            frame(&s, animations, Duration::from_millis(450)).spans[header],
+            initial.spans[header]
+        );
+    }
+    s.apply(Event::BackgroundChanged {
+        conversation: "room-a".into(),
+        status: None,
+    });
+    assert_eq!(
+        frame(&s, true, Duration::from_secs(2)).spans[header],
+        initial.spans[header]
+    );
+}
+
+fn voice_session() -> crate::Session {
+    let mut bootstrap = snapshot();
+    bootstrap
+        .commands
+        .push(CommandSpec::new("voice", "Talk in this room"));
+    let mut s = crate::Session::default();
+    s.apply(Event::Snapshot(bootstrap));
+    s
+}

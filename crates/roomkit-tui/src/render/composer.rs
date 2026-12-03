@@ -25,6 +25,8 @@ struct Input {
     gutter: String,
     width: usize,
     hidden_prefix: usize,
+    preview_start: Option<(usize, usize)>,
+    right_margin: &'static str,
 }
 
 /// Rows given to the composer once the rest of the screen is placed.
@@ -292,14 +294,37 @@ fn input(view: &View<'_>, cols: usize) -> Input {
         |action| action.prefix.to_string(),
     );
     let gutter = input_gutter(&prompt);
-    let width = cols - 4 - gutter.width();
+    let status = session
+        .background()
+        .filter(|s| s.command == "voice")
+        .map(|s| s.label.as_str());
+    // A narrow editor can fit a dot inside its existing two-column margin.
+    let right_margin = match status {
+        None => "  ",
+        Some(_) if cols >= 22 => " Voice  ",
+        Some(_) => "· ",
+    };
+    let width = cols - 2 - gutter.width() - right_margin.width();
     // Keep the prefix in the editable draft/history, but show it once as the
     // mode marker. Layout and caret positions use the remaining visible text.
     let hidden_prefix = action.map_or(0, |action| action.prefix.len_utf8());
     let text = &session.editor.text()[hidden_prefix..];
     let cursor = session.editor.cursor().saturating_sub(hidden_prefix);
     let before = wrap(&sanitize(text.get(..cursor).unwrap_or_default()), width);
-    let mut lines = wrap(&sanitize(text), width);
+    let text = sanitize(text);
+    let mut lines = wrap(&text, width);
+    let preview_start = status
+        .and_then(|label| label.strip_prefix("Mic › "))
+        .filter(|words| !words.is_empty())
+        .map(|words| {
+            let start = (
+                lines.len().saturating_sub(1),
+                lines.last().map_or(0, String::len),
+            );
+            let separator = if text.is_empty() { "" } else { " " };
+            lines = wrap(&format!("{text}{separator}{}", sanitize(words)), width);
+            start
+        });
     let mut caret = (
         before.last().map_or(0, |line| line.width()),
         before.len().saturating_sub(1),
@@ -316,6 +341,8 @@ fn input(view: &View<'_>, cols: usize) -> Input {
         gutter,
         width,
         hidden_prefix,
+        preview_start,
+        right_margin,
     }
 }
 
@@ -360,7 +387,7 @@ fn composer(view: &View<'_>, input: &Input, rows: &Rows, cols: usize) -> Vec<Lin
             lines.push(blank());
             continue;
         };
-        let (text, tone) = if placeholder {
+        let (text, tone) = if placeholder && input.preview_start.is_none() {
             (view.options.input_placeholder.as_str(), Tone::Placeholder)
         } else {
             (text.as_str(), Tone::Input)
@@ -370,12 +397,28 @@ fn composer(view: &View<'_>, input: &Input, rows: &Rows, cols: usize) -> Vec<Lin
         } else {
             " ".repeat(input.gutter.width())
         };
-        lines.push(vec![
-            span("  ", Tone::Input),
-            span(gutter, Tone::InputPrompt),
-            span(pad(text, input.width), tone),
-            span("  ", Tone::Input),
-        ]);
+        let mut line = vec![span("  ", Tone::Input), span(gutter, Tone::InputPrompt)];
+        let padded = pad(text, input.width);
+        if let (Some(index), Some((start, bytes))) = (index, input.preview_start)
+            && index >= start
+        {
+            let split = if index == start {
+                bytes.min(text.len())
+            } else {
+                0
+            };
+            let (typed, preview) = padded.split_at(padded.floor_char_boundary(split));
+            line.push(span(typed, Tone::Input));
+            line.push(span(preview, Tone::InputPrompt).italic());
+        } else {
+            line.push(span(padded, tone));
+        }
+        if row == rows.centering {
+            line.push(span(input.right_margin, Tone::Placeholder));
+        } else {
+            line.push(span(" ".repeat(input.right_margin.width()), Tone::Input));
+        }
+        lines.push(line);
     }
     lines.extend((0..rows.padding).map(|_| blank()));
     lines

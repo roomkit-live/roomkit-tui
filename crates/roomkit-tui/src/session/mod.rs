@@ -421,7 +421,7 @@ impl Session {
         false
     }
 
-    fn advertises(&self, command: &str) -> bool {
+    pub(crate) fn advertises(&self, command: &str) -> bool {
         self.snapshot
             .as_ref()
             .is_some_and(|s| s.commands.iter().any(|c| c.name == command))

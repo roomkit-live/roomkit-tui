@@ -227,7 +227,19 @@ fn labels(view: &View<'_>, cols: usize, more_below: bool) -> Vec<(String, bool)>
     if let Some(status) = &view.session.background {
         let available = cols.saturating_sub(back.map_or(0, str::width) + 1);
         if available >= 8 {
-            let label = if available >= 24 {
+            let label = if status.command == "voice" {
+                let label = if status.label.starts_with("Mic › ") {
+                    "Mic · listening"
+                } else {
+                    &status.label
+                };
+                let full = format!(" {label} · Ctrl+G ");
+                if full.width() <= available {
+                    full
+                } else {
+                    " Ctrl+G ".into()
+                }
+            } else if available >= 24 {
                 format!(" {} · F6 ", status.label)
             } else {
                 " Jobs F6 ".into()

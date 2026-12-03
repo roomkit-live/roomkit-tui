@@ -902,3 +902,41 @@ fn control_a_and_control_e_move_to_the_line_s_edges() {
     );
     assert_eq!(session.draft(), ">hello!");
 }
+
+#[test]
+fn ctrl_g_toggles_host_voice_without_submitting_a_draft_or_deciding_a_permission() {
+    let (mut session, client, host) = fixture(true);
+    let key = KeyEvent::new(KeyCode::Char('g'), KeyModifiers::CONTROL);
+    press(&mut session, &client, key, Duration::ZERO);
+    assert!(host.try_recv().is_err());
+
+    let mut snapshot = session.snapshot().unwrap().clone();
+    snapshot.commands.push(CommandSpec::new("voice", "Talk"));
+    session.apply(Event::Snapshot(snapshot));
+    session.insert("unfinished draft");
+    for kind in [
+        KeyEventKind::Press,
+        KeyEventKind::Repeat,
+        KeyEventKind::Release,
+    ] {
+        press(
+            &mut session,
+            &client,
+            KeyEvent { kind, ..key },
+            Duration::ZERO,
+        );
+    }
+    let expected = Command::Invoke {
+        name: "voice".into(),
+        arguments: "toggle".into(),
+    };
+    assert_eq!(host.try_recv().unwrap().command, expected);
+    assert!(host.try_recv().is_err());
+
+    request_permission(&mut session, "p", Duration::ZERO);
+    press(&mut session, &client, key, Duration::from_secs(1));
+    assert_eq!(host.try_recv().unwrap().command, expected);
+    assert!(host.try_recv().is_err());
+    assert_eq!(session.permissions().len(), 1);
+    assert_eq!(session.draft(), "unfinished draft");
+}

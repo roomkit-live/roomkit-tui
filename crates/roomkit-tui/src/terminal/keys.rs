@@ -73,6 +73,23 @@ pub(super) fn handle_key(
     if is_ctrl(key, 'd') {
         return detach(session, now);
     }
+    if key.code == KeyCode::Char('g')
+        && key.modifiers == KeyModifiers::CONTROL
+        && session.advertises("voice")
+    {
+        if key.kind == KeyEventKind::Press {
+            send(
+                session,
+                client,
+                Command::Invoke {
+                    name: "voice".into(),
+                    arguments: "toggle".into(),
+                },
+                false,
+            );
+        }
+        return Outcome::Stay;
+    }
     let focus = session.focus();
     if key.code == KeyCode::F(6)
         && matches!(focus, Focus::Composer | Focus::Picker | Focus::Sidebar)
