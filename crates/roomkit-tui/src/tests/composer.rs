@@ -452,7 +452,16 @@ fn a_wrapped_draft_keeps_one_voice_indicator_outside_the_editable_columns() {
 fn only_played_captions_have_a_static_waveform() {
     use std::time::Duration;
     let mut s = voice_session();
+    s.snapshot
+        .as_mut()
+        .unwrap()
+        .actors
+        .push(roomkit_tui_protocol::Actor::new(
+            "voice:gemini-live",
+            "Gemini Live",
+        ));
     for (id, actor, text) in [
+        ("google", "voice:gemini-live", "🔊 Bonjour."),
         ("v", "voice:gpt-live", "🔊 Je regarde."),
         ("cut", "voice:gpt-live", "⏸ La première étape"),
         ("silent", "voice:gpt-live", "Un instant."),
@@ -487,6 +496,7 @@ fn only_played_captions_have_a_static_waveform() {
             .position(|line| line.contains(text))
             .unwrap()
     };
+    assert!(initial.lines[at("Bonjour.") - 1].contains("Gemini Live · audio"));
     let header = at("Je regarde.") - 1;
     assert!(initial.lines[header].contains("⠺⠗ GPT-Live · audio"));
     assert!(
@@ -503,7 +513,7 @@ fn only_played_captions_have_a_static_waveform() {
             .iter()
             .filter(|line| line.contains("⠺⠗"))
             .count(),
-        2
+        3
     );
     assert!(initial.lines[at("Bonne question.") - 1].contains("Researcher"));
     assert!(initial.lines.iter().all(|line| !line.contains(['⏸', '🔊'])));

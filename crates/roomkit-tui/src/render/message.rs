@@ -20,23 +20,27 @@ pub(super) fn render(view: &View<'_>, message: &Message, cols: usize) -> Vec<Lin
     } else {
         String::new()
     };
-    let voice = message.actor.as_str() == "voice:gpt-live";
+    let voice = message.actor.as_str().starts_with("voice:");
     let mut lines = Vec::new();
     if own {
         lines.push(line(" ".repeat(cols), Tone::Input));
     } else if voice {
+        let name = match session.actor_name(&message.actor) {
+            "voice:gpt-live" => "GPT-Live",
+            label => label.trim_start_matches("voice:"),
+        };
         let cut = message.text.starts_with("⏸ ");
         if cut || message.text.starts_with("🔊 ") {
             let mut header = vec![
                 span(crate::terminal::VOICE_WAVEFORM, Tone::Muted),
-                span("GPT-Live · audio", Tone::Accent),
+                span(format!("{name} · audio"), Tone::Accent),
             ];
             if cut {
                 header.push(span(" · interrupted", Tone::Muted));
             }
             lines.push(header);
         } else {
-            lines.push(line(" ● GPT-Live", Tone::Accent));
+            lines.push(line(format!(" ● {name}"), Tone::Accent));
         }
     } else {
         lines.push(line(

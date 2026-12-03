@@ -76,9 +76,8 @@ impl Renderer {
         index == 0
             && span.tone == Tone::Muted
             && span.text == FALLBACK_SPAN
-            && next.is_some_and(|after| {
-                after.tone == Tone::Accent && after.text.starts_with("GPT-Live")
-            })
+            && next
+                .is_some_and(|after| after.tone == Tone::Accent && after.text.ends_with(" · audio"))
     }
 
     /// Emit the inline waveform icon occupying the exact width of [`FALLBACK_SPAN`].
