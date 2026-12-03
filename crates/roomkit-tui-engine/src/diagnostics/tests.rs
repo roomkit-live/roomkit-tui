@@ -347,3 +347,16 @@ fn llama_cpp_context_refusals_are_classified_in_views_and_logs() {
         "provider_quota"
     );
 }
+
+#[test]
+fn missing_local_weights_lead_to_the_library_without_echoing_model_names() {
+    for cause in [
+        "Mirai model private-name is not installed. Install it in the model library before sending a message.",
+        "Select the installed GGUF in the model library",
+    ] {
+        let failure = super::Diagnostic::classify(cause);
+        assert_eq!(failure.code, "local_model_missing");
+        assert!(failure.summary.contains("/models"));
+        assert!(!failure.summary.contains("private-name"));
+    }
+}

@@ -29,9 +29,12 @@ type Known = &'static [(&'static [&'static str], &'static str, &'static str)];
 /// Known failures read before a context refusal, most specific first.
 const KNOWN: Known = &[
     (
-        &["install it in the model library before sending a message", "select the installed gguf in the model library"],
+        &[
+            "install it in the model library before sending a message",
+            "select the installed gguf in the model library",
+        ],
         "local_model_missing",
-        "The local model is not installed or selected. Open /models to download it in the background, choose the installed model, then resend your message.",
+        "The selected local model needs installed weights. Open /models to download it or choose an installed model, then resend your message.",
     ),
     (
         &["model returned no visible answer"],
