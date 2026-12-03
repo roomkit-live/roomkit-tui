@@ -131,15 +131,15 @@ impl<'a> Group<'a> {
         ]
     }
 
-    /// What the row says of its current call: its intention, what its
-    /// renderer reads from its arguments, or its tool's name.
+    /// Keep the tool name visible before any public intention.
     fn label(&self, renderers: &Renderers) -> String {
         let said = |text: &String| !text.trim().is_empty();
         let current = self.current();
         current
             .intent
-            .clone()
-            .filter(said)
+            .as_ref()
+            .filter(|intent| said(intent))
+            .map(|intent| format!("{} · {intent}", current.name))
             .or_else(|| renderers.activity(current).filter(said))
             .unwrap_or_else(|| current.name.clone())
     }
@@ -204,7 +204,7 @@ mod tests {
     }
 
     #[test]
-    fn a_call_reads_as_its_intention_then_its_renderer_then_its_name() {
+    fn an_intention_keeps_the_tool_name_and_other_calls_use_the_renderer() {
         let mut renderers = Renderers::default();
         renderers.register("read", Reading);
         let read = || {
@@ -218,7 +218,7 @@ mod tests {
 
         assert!(row(read(), &renderers).contains("Read src/main.rs"));
         let intended = read().with_intent("Je lis le point d'entrée");
-        assert!(row(intended, &renderers).contains("Je lis le point d'entrée"));
+        assert!(row(intended, &renderers).contains("read · Je lis le point d'entrée"));
         let plain = ToolCall::new(
             "c2",
             "shell",

@@ -83,7 +83,7 @@ newest call by default, and the newest block only when the conversation has no
 call; Alt+Up/Down reach any block.
 
 Hosts may set `UiOptions::tool_activity` to replace consecutive tool cards with
-one updating public intention and current tool preview per actor/run sequence.
+the current tool's name alongside its public intention and preview per actor/run sequence.
 Messages, approval receipts and reasoning blocks separate sequences. F2 or a click
 reveals the technical timeline, reasoning included; F2 returns to the compact view. This changes presentation
 only: calls and outcomes remain available, including failures and unfinished
