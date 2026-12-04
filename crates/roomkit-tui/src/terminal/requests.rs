@@ -36,7 +36,7 @@ pub(super) fn paste(session: &mut Session, text: &str) {
                 && picker.filter.text().len().saturating_add(text.len()) <= 256
             {
                 picker.filter.insert(&text.replace(['\n', '\r'], " "));
-                picker.selected = 0;
+                picker.filter_changed();
             }
         }
         Focus::Composer => {

@@ -42,6 +42,18 @@ pub enum Command {
         /// Command advertised by an input action with completion enabled.
         name: String,
     },
+    /// Ask for the results of one query of an open search. The host answers
+    /// with `Event::SearchResults` for this request, or rejects it; this
+    /// request must not execute the command. Its texts are boxed to keep every
+    /// request small.
+    Search {
+        /// Command named by the search.
+        name: String,
+        /// Identity of the search, as its `SearchSpec` gave it.
+        search: Box<str>,
+        /// What is typed, untrimmed; empty asks for the host's default results.
+        query: Box<str>,
+    },
     /// Invoke one of the commands advertised by the host.
     Invoke {
         /// Name without its slash.

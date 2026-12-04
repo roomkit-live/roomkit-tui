@@ -41,6 +41,8 @@ pub const MAX_COMMAND_DESCRIPTION_BYTES: usize = 1_024;
 pub const MAX_INPUT_ACTIONS: usize = 8;
 /// Maximum bytes of a composer action's guidance.
 pub const MAX_INPUT_ACTION_DESCRIPTION_BYTES: usize = 120;
+/// Maximum bytes of one live search query.
+pub const MAX_SEARCH_QUERY_BYTES: usize = 1_024;
 /// Maximum choices in one selector or form field.
 pub const MAX_CHOICES: usize = 1_024;
 /// Maximum interaction modes a host offers at once.

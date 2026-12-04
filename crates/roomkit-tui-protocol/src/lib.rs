@@ -22,6 +22,7 @@ mod permissions;
 mod questions;
 mod rejection;
 mod request;
+mod search;
 mod sidebar;
 mod validity;
 
@@ -43,6 +44,7 @@ pub use permissions::{Decision, Permission, PermissionDecision};
 pub use questions::{Question, QuestionAnswer, QuestionItem, QuestionOption};
 pub use rejection::{ErrorCode, Rejection};
 pub use request::{Command, Request};
+pub use search::SearchSpec;
 pub use sidebar::{
     MeterColor, MeterSegment, SidebarAction, SidebarContent, SidebarEntry, SidebarSection,
     SidebarSpec, SidebarTone,

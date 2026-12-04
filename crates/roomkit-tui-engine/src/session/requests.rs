@@ -5,7 +5,7 @@ use roomkit::ConversationStore;
 use roomkit::model::EventContent;
 use roomkit_tui_protocol::limits::{
     MAX_FORM_FIELDS, MAX_FORM_NAME_BYTES, MAX_FORM_VALUE_BYTES, MAX_LABEL_BYTES,
-    MAX_OPERATION_ID_BYTES, MAX_TEXT_BYTES,
+    MAX_OPERATION_ID_BYTES, MAX_SEARCH_QUERY_BYTES, MAX_TEXT_BYTES,
 };
 use roomkit_tui_protocol::{
     Command, Decision, ErrorCode, Event, PermissionId, Rejection, Request, RunId, Snapshot,
@@ -129,9 +129,10 @@ impl<'h, S: ConversationStore, H: CommandHandler> View<'h, S, H> {
                 self.answer_question(&request, question.clone(), answers.clone())?;
                 Ok(None)
             }
-            Command::CompleteInput { .. } | Command::Invoke { .. } | Command::SubmitForm { .. } => {
-                self.invoke(request)
-            }
+            Command::CompleteInput { .. }
+            | Command::Search { .. }
+            | Command::Invoke { .. }
+            | Command::SubmitForm { .. } => self.invoke(request),
             Command::Submit { .. } | Command::SubmitImages { .. } | Command::Answer { .. } => {
                 self.submit(request)
             }
@@ -222,7 +223,7 @@ impl<'h, S: ConversationStore, H: CommandHandler> View<'h, S, H> {
             .channel
             .busy(self.session.config.conversation());
         let allowed = match &request.command {
-            Command::CompleteInput { .. } => true,
+            Command::CompleteInput { .. } | Command::Search { .. } => true,
             Command::Invoke { name, .. } => self.handler.allow_while_busy(name),
             Command::SubmitForm { name, .. } => self.handler.allow_form_while_busy(name),
             _ => false,
@@ -390,6 +391,19 @@ fn invocation(request: &Request, config: &SessionConfig) -> Result<(), Rejection
                     .iter()
                     .any(|a| a.complete && a.command == *name) =>
         {
+            Ok(())
+        }
+        Command::Search {
+            name,
+            search,
+            query,
+        } if config.advertises(name) => {
+            if search.is_empty()
+                || search.len() > MAX_LABEL_BYTES
+                || query.len() > MAX_SEARCH_QUERY_BYTES
+            {
+                return Err(Rejection::invalid("Invalid or oversized search query"));
+            }
             Ok(())
         }
         Command::Invoke { name, arguments } if config.advertises(name) => {

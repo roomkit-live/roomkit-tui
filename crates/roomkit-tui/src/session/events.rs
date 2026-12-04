@@ -201,6 +201,28 @@ impl Session {
                 title,
                 choices,
             } => self.on_choices(&conversation, command, title, choices),
+            Event::Search {
+                conversation,
+                search,
+            } => {
+                if self.is_current(&conversation) && self.advertises(&search.command) {
+                    self.panel = None;
+                    self.form = None;
+                    self.picker = Some(ChoicePicker::search(search));
+                }
+            }
+            Event::SearchResults {
+                conversation,
+                request,
+                search,
+                choices,
+            } => {
+                if self.is_current(&conversation)
+                    && let Some(picker) = &mut self.picker
+                {
+                    picker.answered(request, &search, choices);
+                }
+            }
             Event::Form { conversation, form } => self.on_form(&conversation, form),
             Event::FormCompleted {
                 conversation,

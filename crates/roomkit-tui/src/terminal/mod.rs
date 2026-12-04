@@ -2,7 +2,7 @@
 //! events to a [`Session`] and sends the person's requests.
 
 mod composer;
-pub use composer::{request_input_choices, send_waiting};
+pub use composer::{request_input_choices, request_search, send_waiting};
 mod hyperlinks;
 mod keys;
 mod mouse;
@@ -136,6 +136,7 @@ impl View {
             }
             let now = self.now();
             self.redraw.dirty |= composer::request_choices(&mut self.session, &self.client);
+            self.redraw.dirty |= composer::request_search(&mut self.session, &self.client, now);
             self.redraw.dirty |= composer::send_waiting(&mut self.session, &self.client, now);
             self.redraw.dirty |= self.clipboard.poll(&mut self.session, now);
             self.redraw.dirty |= self.session.expire_quit_hint(now);

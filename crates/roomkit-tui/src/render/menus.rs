@@ -7,28 +7,56 @@ use super::{Line, Session, Tone, line};
 
 pub(super) fn choice_picker(picker: &crate::ChoicePicker, cols: usize, height: usize) -> Vec<Line> {
     let entries = picker.entries();
+    let searching = picker.searching();
+    let count_label = if searching {
+        "…".to_owned()
+    } else {
+        entries.len().to_string()
+    };
+    let query = match picker.filter() {
+        "" if picker.is_search() => panel(
+            &format!("Search: {}", picker.placeholder()),
+            cols,
+            Tone::Muted,
+            Tone::Border,
+        ),
+        query => panel(
+            &format!(
+                "{}: {query}",
+                if picker.is_search() {
+                    "Search"
+                } else {
+                    "Filter"
+                }
+            ),
+            cols,
+            Tone::Text,
+            Tone::Border,
+        ),
+    };
     let mut lines = vec![
         line(
             rule(
-                &format!(" {} · {} ", picker.title, entries.len()),
+                &format!(" {} · {count_label} ", picker.title),
                 cols,
                 '╭',
                 '╮',
             ),
             Tone::Primary,
         ),
-        panel(
-            &format!("Filter: {}", picker.filter()),
-            cols,
-            Tone::Text,
-            Tone::Border,
-        ),
+        query,
     ];
     let count = height.saturating_sub(3).checked_div(2).unwrap_or(0).max(1);
     let start = picker.selected.saturating_sub(count - 1);
-    if entries.is_empty() {
+    if let Some(error) = picker.search_error() {
+        lines.push(panel(error, cols, Tone::Error, Tone::Border));
+    } else if entries.is_empty() {
         lines.push(panel(
-            if picker.filter().is_empty() {
+            if searching {
+                "Searching…"
+            } else if picker.is_search() {
+                "No results"
+            } else if picker.filter().is_empty() {
                 "No choices available"
             } else {
                 "No matching choices"

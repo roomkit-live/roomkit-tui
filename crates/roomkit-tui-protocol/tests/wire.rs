@@ -50,6 +50,14 @@ fn every_command_round_trips_with_its_conversation_and_correlation() {
             "answer",
         ),
         (
+            Command::Search {
+                name: "models".into(),
+                search: "hub".into(),
+                query: "qwen ".into(),
+            },
+            "search",
+        ),
+        (
             Command::Invoke {
                 name: "model".into(),
                 arguments: "fast".into(),
@@ -151,6 +159,18 @@ fn every_event_round_trips() {
             conversation: room.clone(),
             panel: PanelSpec::new("panel", "jobs", "Jobs", "Body")
                 .with_actions(vec![Choice::new("stop", "Stop")]),
+        },
+        Event::Search {
+            conversation: room.clone(),
+            search: SearchSpec::new("hub", "models", "Search models")
+                .with_placeholder("Model or owner/repository")
+                .with_query("qwen"),
+        },
+        Event::SearchResults {
+            conversation: room.clone(),
+            request: RequestId::new(3),
+            search: "hub".into(),
+            choices: vec![Choice::new("repo owner/model", "owner/model")],
         },
         Event::Form {
             conversation: room.clone(),

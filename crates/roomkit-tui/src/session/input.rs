@@ -1,6 +1,8 @@
 //! Composer input and correlated requests. Nothing here executes work: a
 //! request is a proposal the host accepts or refuses.
 
+use std::time::Duration;
+
 use roomkit_tui_protocol::limits::{MAX_IMAGE_BASE64_BYTES, MAX_IMAGES};
 use roomkit_tui_protocol::{
     Command, ImageMessage, ImageUpload, InputAction, OperationId, Request, RequestId, Snapshot,
@@ -328,6 +330,11 @@ impl Session {
             }
             _ => {}
         }
+        if let Command::Search { search, query, .. } = &request.command
+            && let Some(picker) = &mut self.picker
+        {
+            picker.searched(request.id, search, query);
+        }
         if let Command::Invoke { name, .. } = &request.command
             && let Some(picker) = self
                 .picker
@@ -338,6 +345,28 @@ impl Session {
             picker.pending = Some(request.id);
         }
         self.pending.insert(request.id, request.command.clone());
+    }
+
+    /// Replace the open selector's filter with `text`, for a frontend with its
+    /// own text field. The selection starts over, and a search sends the new
+    /// query after a pause.
+    pub fn set_picker_filter(&mut self, text: &str) {
+        if let Some(picker) = &mut self.picker
+            && picker.filter.text() != text
+        {
+            picker.filter = crate::editor::Editor::default();
+            picker.filter.insert(text);
+            picker.filter_changed();
+        }
+    }
+
+    /// The open search's query, once typing paused: send it, then record it
+    /// with [`Self::sent`]. `now` is the view's clock, as in [`Self::apply_at`].
+    pub fn search_request(&mut self, now: Duration) -> Option<Command> {
+        self.picker
+            .as_mut()
+            .filter(|picker| picker.pending.is_none())?
+            .search_query(now)
     }
 
     /// Complete command names or first arguments from host-supplied choices.

@@ -97,6 +97,91 @@ fn host_modes_cycle_without_optimistic_policy_changes_or_losing_the_draft() {
 }
 
 #[test]
+fn a_host_search_sends_its_query_after_a_pause_and_shows_only_the_latest_answer() {
+    use crate::SEARCH_DEBOUNCE;
+    use std::time::Duration;
+    let mut session = session();
+    session.apply(Event::Search {
+        conversation: "room-a".into(),
+        search: SearchSpec::new("records", "summarize", "Records")
+            .with_placeholder("Record name")
+            .with_query("ear"),
+    });
+    let opening = session.search_request(Duration::ZERO).unwrap();
+    assert_eq!(
+        opening,
+        Command::Search {
+            name: "summarize".into(),
+            search: "records".into(),
+            query: "ear".into()
+        }
+    );
+    let first = session.request(opening).unwrap();
+    session.sent(&first);
+    let picker = session.picker.as_mut().unwrap();
+    picker.filter.insert("l");
+    picker.filter_changed();
+    let typed = Duration::from_secs(1);
+    assert_eq!(session.search_request(typed), None);
+    assert_eq!(session.search_request(typed + SEARCH_DEBOUNCE / 2), None);
+    let later = session.search_request(typed + SEARCH_DEBOUNCE).unwrap();
+    assert!(matches!(&later, Command::Search { query, .. } if &**query == "earl"));
+    let second = session.request(later).unwrap();
+    session.sent(&second);
+    let answer = |request| Event::SearchResults {
+        conversation: "room-a".into(),
+        request,
+        search: "records".into(),
+        choices: vec![Choice::new("id-1", "Earlier record").with_description("Yesterday")],
+    };
+    session.apply(answer(first.id));
+    assert!(session.picker().unwrap().entries().is_empty());
+    assert!(session.picker().unwrap().searching());
+    session.apply(answer(second.id));
+    let picker = session.picker().unwrap();
+    assert!(!picker.searching());
+    assert_eq!(
+        picker.selected_command(),
+        Some(Command::Invoke {
+            name: "summarize".into(),
+            arguments: "id-1".into()
+        })
+    );
+    let frame = render::screen(&session, 60, 20, &Renderers::default());
+    assert!(frame.lines.iter().any(|line| line.contains("Search: earl")));
+    assert!(
+        frame
+            .lines
+            .iter()
+            .any(|line| line.contains("Earlier record"))
+    );
+
+    let picker = session.picker.as_mut().unwrap();
+    picker.filter.insert("y");
+    picker.filter_changed();
+    let typed = Duration::from_secs(2);
+    session.search_request(typed);
+    let query = session.search_request(typed + SEARCH_DEBOUNCE).unwrap();
+    let refused = session.request(query).unwrap();
+    session.sent(&refused);
+    session.apply(Event::Reply {
+        request: refused.id,
+        error: Some("The catalogue is unreachable".into()),
+    });
+    assert_eq!(
+        session.picker().unwrap().search_error(),
+        Some("The catalogue is unreachable")
+    );
+    let frame = render::screen(&session, 60, 20, &Renderers::default());
+    assert!(
+        frame
+            .lines
+            .iter()
+            .any(|line| line.contains("The catalogue is unreachable"))
+    );
+}
+
+#[test]
 fn host_selectors_are_scoped_filterable_and_preserve_the_conversation_draft() {
     let mut session = session();
     session.insert("Draft to keep");

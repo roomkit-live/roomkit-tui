@@ -18,6 +18,12 @@ impl Session {
         let Some(command) = self.pending.remove(&request) else {
             return;
         };
+        if matches!(command, Command::Search { .. }) {
+            if let (Some(error), Some(picker)) = (error, &mut self.picker) {
+                picker.refused(request, &error.message);
+            }
+            return;
+        }
         if matches!(command, Command::CompleteInput { .. }) {
             if let Some(error) = error {
                 self.refuse_action_choices(request, &error.message);

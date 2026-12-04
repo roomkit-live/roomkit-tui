@@ -10,7 +10,7 @@ use std::task::{Context, Poll};
 use std::time::Duration;
 
 use roomkit::ConversationStore;
-use roomkit_tui_protocol::{ErrorCode, Event, Rejection, Request};
+use roomkit_tui_protocol::{Command, ErrorCode, Event, Rejection, Request};
 use roomkit_tui_transport::{Host, HostEvents, HostRequests};
 use tokio::sync::{broadcast, mpsc, watch};
 
@@ -278,6 +278,18 @@ impl<'h, S: ConversationStore, H: CommandHandler> View<'h, S, H> {
 
     /// Keep a request until the pending one completes, within a bound.
     fn hold(&mut self, request: Request) -> Result<(), AdapterError> {
+        // A query not yet started gives way to a later one of the same search:
+        // the view shows only its latest query's results.
+        if let Command::Search { name, search, .. } = &request.command
+            && let Some(queued) = self.queue.iter_mut().find(|queued| {
+                matches!(&queued.command, Command::Search { name: n, search: s, .. }
+                    if n == name && s == search)
+            })
+        {
+            let replaced = std::mem::replace(queued, request);
+            let message = "A later query of this search replaced it";
+            return self.reply(&replaced, Some(Rejection::new(ErrorCode::Refused, message)));
+        }
         if self.queue.len() < REQUEST_BUFFER {
             self.queue.push_back(request);
             return Ok(());

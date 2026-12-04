@@ -213,13 +213,13 @@ fn picker_key(session: &mut Session, client: &Client, key: KeyEvent) {
             if typing && picker.filter.text().len() + c.len_utf8() <= MAX_FILTER_BYTES =>
         {
             picker.filter.insert(&c.to_string());
-            picker.selected = 0;
+            picker.filter_changed();
         }
         _ => {
             // A deletion changes the filter: the choices shown start over.
             let deletes = matches!(key.code, KeyCode::Backspace | KeyCode::Delete);
             if picker.filter.edit_key(key) && deletes {
-                picker.selected = 0;
+                picker.filter_changed();
             }
         }
     }

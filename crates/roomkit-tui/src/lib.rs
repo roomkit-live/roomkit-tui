@@ -36,7 +36,7 @@ pub use form::FormState;
 pub use menu::{CommandMenu, MenuEntry};
 pub use observation::{OperationObservation, RunObservation, SessionObservation, SessionObserver};
 pub use panel::PanelState;
-pub use picker::ChoicePicker;
+pub use picker::{ChoicePicker, SEARCH_DEBOUNCE};
 pub use question::QuestionCard;
 pub use roomkit_tui_transport::{Client, Host, connection};
 pub use session::{
@@ -45,7 +45,8 @@ pub use session::{
 pub use sidebar::SidebarState;
 pub use status::TerminalStatus;
 pub use terminal::{
-    ExitReason, request_input_choices, run, run_with_observer, run_with_options, send_waiting,
+    ExitReason, request_input_choices, request_search, run, run_with_observer, run_with_options,
+    send_waiting,
 };
 
 pub use roomkit_tui_protocol as protocol;

@@ -230,6 +230,104 @@ async fn forms_dispatch_only_advertised_bounded_scoped_values_and_setup_blocks_m
 }
 
 #[tokio::test]
+async fn a_later_query_replaces_a_queued_one_of_the_same_search() {
+    use roomkit_tui_engine::{CommandHandler, CommandResult};
+    use std::sync::Mutex;
+    use tokio::sync::Notify;
+    /// Answers each query with itself, holding the first until released.
+    struct Handler {
+        queries: Arc<Mutex<Vec<String>>>,
+        entered: Arc<Notify>,
+        release: Arc<Notify>,
+    }
+    impl CommandHandler for Handler {
+        async fn handle(
+            &self,
+            request: Request,
+            _: SessionConfig,
+        ) -> Result<CommandResult, Rejection> {
+            let Command::Search { search, query, .. } = request.command else {
+                return Err("Unsupported".into());
+            };
+            let first = {
+                let mut queries = self.queries.lock().unwrap();
+                queries.push(query.to_string());
+                queries.len() == 1
+            };
+            if first {
+                self.entered.notify_one();
+                self.release.notified().await;
+            }
+            Ok(CommandResult::Events(vec![Event::SearchResults {
+                conversation: "room".into(),
+                request: request.id,
+                search: search.into(),
+                choices: vec![Choice::new(query.clone(), query)],
+            }]))
+        }
+    }
+    let kit = RoomKit::new(Default::default());
+    let channel = prepare(
+        &kit,
+        ScriptedProvider::new([]),
+        Arc::new(AtomicUsize::new(0)),
+        false,
+    )
+    .await;
+    let mut config = config();
+    config.commands.push(CommandSpec::new("models", "Models"));
+    let handler = Handler {
+        queries: Arc::default(),
+        entered: Arc::default(),
+        release: Arc::default(),
+    };
+    let (queries, entered, release) = (
+        handler.queries.clone(),
+        handler.entered.clone(),
+        handler.release.clone(),
+    );
+    let (client, host) = connection(NonZeroUsize::new(32).unwrap());
+    let task =
+        tokio::spawn(LocalSession::new(kit, channel, config).run_with_commands(host, handler));
+    assert!(matches!(next(&client).await, Event::Snapshot(_)));
+    let search = |id: u64, query: &str| {
+        let command = Command::Search {
+            name: "models".into(),
+            search: "hub".into(),
+            query: query.into(),
+        };
+        Request::new(RequestId::new(id), format!("query-{id}"), "room", command)
+    };
+    client.try_send(search(1, "q")).unwrap();
+    entered.notified().await;
+    client.try_send(search(2, "qw")).unwrap();
+    client.try_send(search(3, "qwe")).unwrap();
+    assert!(matches!(
+        next(&client).await,
+        Event::Reply { request, error: Some(e) } if request == RequestId::new(2) && e.code == ErrorCode::Refused
+    ));
+    release.notify_one();
+    for id in [1, 3] {
+        assert!(matches!(
+            next(&client).await,
+            Event::Reply { request, error: None } if request == RequestId::new(id)
+        ));
+        assert!(matches!(
+            next(&client).await,
+            Event::SearchResults { request, .. } if request == RequestId::new(id)
+        ));
+    }
+    assert_eq!(*queries.lock().unwrap(), ["q", "qwe"]);
+    client.try_send(search(4, &"x".repeat(1_025))).unwrap();
+    assert!(matches!(
+        next(&client).await,
+        Event::Reply { error: Some(e), .. } if e.code == ErrorCode::Invalid
+    ));
+    drop(client);
+    task.await.unwrap().unwrap();
+}
+
+#[tokio::test]
 async fn host_execution_is_scoped_interruptible_and_does_not_call_the_model() {
     use roomkit_tui_engine::{CommandExecution, CommandHandler, CommandResult};
     struct Handler;

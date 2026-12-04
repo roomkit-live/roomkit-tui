@@ -55,6 +55,16 @@ pub fn request_input_choices(session: &mut Session, client: &Client) -> bool {
     true
 }
 
+/// Send the open search's query once typing paused. Replies and results are
+/// matched by the session. Returns whether a query was sent.
+pub fn request_search(session: &mut Session, client: &Client, now: Duration) -> bool {
+    let Some(command) = session.search_request(now) else {
+        return false;
+    };
+    try_request(session, client, command);
+    true
+}
+
 /// Keys that act on the menu, the history or the timeline rather than the
 /// draft. Returns whether the key was handled.
 fn composer_navigation(

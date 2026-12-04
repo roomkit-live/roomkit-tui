@@ -14,6 +14,14 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Hosts can open a live search with `Event::Search`. The terminal sends what is
+  typed as `Command::Search` after a 250 ms pause and shows the
+  `Event::SearchResults` of the latest query only. A host's refusal of that
+  query appears in the selector. Enter invokes the highlighted result like a
+  `Choices` entry. While the host answers one query, a later query of the
+  same search replaces an earlier one still waiting. Other frontends use
+  `Session::set_picker_filter`, `Session::search_request` and `request_search`.
+
 - A failed run shows a context-limit status with an optional host action. For llama.cpp refusals, diagnostics report the requested tokens and server capacity when available.
 
 - Hosts can supply a display name for the active model in the sidebar and footer. Usage reports still use its provider ID.

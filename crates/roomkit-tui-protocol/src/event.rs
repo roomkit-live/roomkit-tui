@@ -5,8 +5,8 @@ use serde::{Deserialize, Serialize};
 use crate::{
     ActorId, BackgroundStatus, Choice, ContextUsage, ConversationCost, ConversationId, FormSpec,
     Item, Message, MessageId, ModeState, ModelInfo, OperationId, PanelSpec, Permission,
-    PermissionId, Question, QuestionId, Rejection, RequestId, RunId, SidebarSpec, Snapshot,
-    TokenUsage,
+    PermissionId, Question, QuestionId, Rejection, RequestId, RunId, SearchSpec, SidebarSpec,
+    Snapshot, TokenUsage,
 };
 
 /// How an execution actually ended.
@@ -142,6 +142,28 @@ pub enum Event {
         /// User-facing selector title.
         title: String,
         /// Host-ordered choices; the view bounds its visible catalogue.
+        choices: Vec<Choice>,
+    },
+    /// Open a live search answered by an advertised application command.
+    /// The view sends each query as `Command::Search`, starting with the
+    /// search's own; choosing a result invokes that command with the result's
+    /// exact value. Dismissing the search has no application side effect.
+    Search {
+        /// Conversation in which the search is valid.
+        conversation: ConversationId,
+        /// Host-owned definition.
+        search: SearchSpec,
+    },
+    /// Ranked results for one query of an open search. Ignored unless
+    /// `request` is the latest query the view sent for that search.
+    SearchResults {
+        /// Conversation in which the search is valid.
+        conversation: ConversationId,
+        /// The exact query request these results answer.
+        request: RequestId,
+        /// Identity of the search, as its `SearchSpec` gave it.
+        search: String,
+        /// Host-ordered results; an empty list means nothing matched.
         choices: Vec<Choice>,
     },
     /// Open an application form. Cancellation optionally notifies its command.
