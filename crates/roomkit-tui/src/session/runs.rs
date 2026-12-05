@@ -7,7 +7,7 @@
 use std::time::Duration;
 
 use roomkit_tui_protocol::limits::MAX_LABEL_BYTES;
-use roomkit_tui_protocol::{ConversationId, MessageId, RunId, RunOutcome};
+use roomkit_tui_protocol::{ConversationId, MessageId, RunId, RunOutcome, RunStopReason};
 
 use super::{ObservedRun, Session};
 
@@ -21,6 +21,7 @@ const MAX_LIVE_RUNS: usize = 16;
 pub(super) struct LiveRun {
     id: RunId,
     started_at: Option<Duration>,
+    reason: Option<RunStopReason>,
 }
 
 /// The more severe of two outcomes.
@@ -55,10 +56,16 @@ impl Session {
                 .and_then(|run| run.started_at)
         };
         self.held_outcome = None;
+        self.stop_reason = None;
         self.live_runs = active
             .map(|id| LiveRun {
                 id: id.clone(),
                 started_at: started_at(id),
+                reason: self
+                    .live_runs
+                    .iter()
+                    .find(|live| &live.id == id)
+                    .and_then(|live| live.reason),
             })
             .into_iter()
             .collect();
@@ -101,16 +108,37 @@ impl Session {
         self.live_runs.push(LiveRun {
             id: run,
             started_at: at,
+            reason: None,
         });
         if earliest.is_none() {
             self.interrupting = None;
             self.held_outcome = None;
+            self.stop_reason = None;
             self.notice.clear();
         }
         if self.active_run() != earliest.as_ref() {
             self.follow_earliest();
         }
         self.sync_active_run();
+    }
+
+    /// A specific reason for the settled failure, retained across unrelated notices.
+    pub fn run_stop_reason(&self) -> Option<RunStopReason> {
+        self.stop_reason
+            .filter(|_| self.execution_outcome() == Some(RunOutcome::Failed))
+    }
+
+    pub(super) fn on_stop_reason(
+        &mut self,
+        conversation: &ConversationId,
+        id: &RunId,
+        reason: RunStopReason,
+    ) {
+        if self.is_current(conversation)
+            && let Some(run) = self.live_runs.iter_mut().find(|live| &live.id == id)
+        {
+            run.reason = Some(reason);
+        }
     }
 
     pub(super) fn on_run_finished(
@@ -126,7 +154,10 @@ impl Session {
         let Some(index) = self.live_runs.iter().position(|live| &live.id == run) else {
             return;
         };
-        self.live_runs.remove(index);
+        let ended = self.live_runs.remove(index);
+        if outcome == RunOutcome::Failed {
+            self.stop_reason = ended.reason;
+        }
         self.forget(run);
         // The turn handed the message read it to its end. Another run's end
         // says nothing of it.

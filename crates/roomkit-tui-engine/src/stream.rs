@@ -8,7 +8,7 @@ use roomkit::model::{
 use roomkit::{Channel, ChannelError, DeliveryStream, StreamItem, default_inbound_event};
 use roomkit_tui_protocol::{ActorId, Event, Item, MessageId, RunId, RunOutcome};
 
-use crate::{ConversationChannel, projection};
+use crate::{ConversationChannel, loop_end::LoopEnd, projection};
 
 /// How many of a room's latest events a stream's context holds, at least:
 /// RoomKit's default window, the one every context held before channels
@@ -134,40 +134,6 @@ impl ConversationChannel {
     }
 }
 
-/// How an agent loop ended, from its final row, and what to tell the person.
-pub(crate) fn loop_end(row: &RoomEvent) -> Option<(RunOutcome, Option<&'static str>)> {
-    let reason = row.metadata.get("loop_end_reason")?.as_str()?;
-    Some(loop_outcome(reason))
-}
-
-/// The same verdict applies to a stored row and the stream's explicit end.
-fn loop_outcome(reason: &str) -> (RunOutcome, Option<&'static str>) {
-    match reason {
-        "completed" => (RunOutcome::Completed, None),
-        "cancelled" => (RunOutcome::Interrupted, None),
-        "max_rounds" => (
-            RunOutcome::Failed,
-            Some(
-                "Tool round limit reached. Completed actions are retained; send a message to continue.",
-            ),
-        ),
-        "truncated" => (
-            RunOutcome::Failed,
-            Some("The model stopped at its output or context limit. Send a message to continue."),
-        ),
-        "empty_response" => (
-            RunOutcome::Failed,
-            Some(
-                "The model returned no final answer after using tools. Send a message to continue.",
-            ),
-        ),
-        _ => (
-            RunOutcome::Failed,
-            Some("The model execution failed after partial work. Completed actions are retained."),
-        ),
-    }
-}
-
 /// Projects one stream into events: drafts, finalized messages and items.
 struct Reader<'a> {
     channel: &'a ConversationChannel,
@@ -177,7 +143,7 @@ struct Reader<'a> {
     segment: u64,
     next_anchor: Option<u64>,
     outcome: RunOutcome,
-    ending: Option<(RunOutcome, Option<&'static str>)>,
+    ending: Option<LoopEnd>,
     failure: Option<ChannelError>,
     generated: bool,
     visible: bool,
@@ -250,7 +216,7 @@ impl<'a> Reader<'a> {
                 }
             }
             StreamItem::LoopEnd(marker) => {
-                self.ending = Some(loop_outcome(&marker.reason.to_string()));
+                self.ending = Some(LoopEnd::from_reason(&marker.reason.to_string()));
             }
             _ => {}
         }
@@ -281,7 +247,7 @@ impl<'a> Reader<'a> {
         if let Some(event) = crate::measurements::event(row) {
             self.publish(event);
         }
-        if let Some(ending) = loop_end(row) {
+        if let Some(ending) = LoopEnd::from_row(row) {
             self.ending = Some(ending);
         }
         match projection::item(row) {
@@ -354,11 +320,8 @@ impl<'a> Reader<'a> {
         if self.outcome != RunOutcome::Completed {
             return;
         }
-        if let Some((outcome, notice)) = self.ending.take() {
-            self.outcome = outcome;
-            if let Some(text) = notice {
-                self.notice(text);
-            }
+        if let Some(ending) = self.ending.take() {
+            self.outcome = ending.report(self.channel, self.room, self.run);
         }
     }
 

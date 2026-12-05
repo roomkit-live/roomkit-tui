@@ -22,7 +22,7 @@ request starts no operation. Immediate control commands need no lifecycle.
 An operation can finish without a run, for example an idempotent replay.
 Its outcome describes processing, while `RunFinished` describes the run; a
 completed operation must not erase a failed run. Hosts that only publish run
-events remain supported. Idle snapshots do not replay historical completions.
+events remain supported. A host can send `RunStopReason` before a failed run finishes to identify a token limit, a tool round limit, or a missing final answer. Idle snapshots do not replay historical completions.
 
 A host advertising `Snapshot::can_steer` accepts a `Command::Submit` while its
 agent's turn runs and hands the message to that turn. `Event::MessageSteered`

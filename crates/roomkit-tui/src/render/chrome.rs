@@ -163,7 +163,10 @@ fn status(view: &View<'_>) -> Line {
                 }
                 (label, Tone::Error)
             }
-            Some(RunOutcome::Failed) => ("× Execution Failed".into(), Tone::Error),
+            Some(RunOutcome::Failed) => match session.run_stop_reason() {
+                Some(reason) => (format!("! {}", reason.label()), Tone::Warning),
+                None => ("× Execution Failed".into(), Tone::Error),
+            },
             Some(_) => ("• Execution Finished".into(), Tone::Muted),
             None => ("○ Ready".into(), Tone::Muted),
         }

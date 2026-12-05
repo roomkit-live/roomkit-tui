@@ -15,6 +15,7 @@ mod diagnostics;
 mod execution;
 mod lifecycle;
 mod live_runs;
+mod loop_end;
 mod measurements;
 mod own_turns;
 mod progress;

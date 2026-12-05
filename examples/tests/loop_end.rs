@@ -21,7 +21,10 @@ use roomkit_tui_engine::{ConversationChannel, LocalSession, SessionConfig};
 use roomkit_tui_protocol::*;
 use serde_json::json;
 
-async fn room(rounds: Vec<ScriptedRound>) -> (RoomKit, ConversationChannel, SessionConfig) {
+async fn room(
+    rounds: Vec<ScriptedRound>,
+    buffered: bool,
+) -> (RoomKit, ConversationChannel, SessionConfig) {
     let kit = RoomKit::new(Default::default());
     let config = SessionConfig::new(
         RoomId::new("room").unwrap(),
@@ -49,7 +52,12 @@ async fn room(rounds: Vec<ScriptedRound>) -> (RoomKit, ConversationChannel, Sess
         AiChannel::new(config.agent.clone(), ScriptedProvider::new(rounds), options).unwrap(),
     )
     .unwrap();
-    let channel = ConversationChannel::new(ChannelId::new("console").unwrap());
+    let id = ChannelId::new("console").unwrap();
+    let channel = if buffered {
+        ConversationChannel::buffered(id)
+    } else {
+        ConversationChannel::new(id)
+    };
     kit.register_channel(channel.clone()).unwrap();
     kit.create_room(CreateRoomOptions {
         room_id: Some(config.room.clone()),
@@ -134,16 +142,30 @@ async fn a_tool_only_stop_shows_its_reason_and_allows_continuation() {
             "Tool round limit reached",
         ),
     ] {
-        check_stop(text, final_round, expected).await;
+        check_stop(text, final_round, expected, false).await;
     }
 }
 
-async fn check_stop(text: &str, final_round: ScriptedRound, expected: &str) {
-    let (kit, channel, config) = room(vec![
-        calling(text),
-        final_round,
-        ScriptedRound::answering("Work can continue."),
-    ])
+#[tokio::test]
+async fn buffered_generation_also_explains_its_token_limit() {
+    check_stop(
+        "",
+        ScriptedRound::answering("").with_finish_reason(FinishReason::Length),
+        "output or context limit",
+        true,
+    )
+    .await;
+}
+
+async fn check_stop(text: &str, final_round: ScriptedRound, expected: &str, buffered: bool) {
+    let (kit, channel, config) = room(
+        vec![
+            calling(text),
+            final_round,
+            ScriptedRound::answering("Work can continue."),
+        ],
+        buffered,
+    )
     .await;
     let (client, host) = connection(NonZeroUsize::new(128).unwrap());
     let task = tokio::spawn(LocalSession::new(kit.clone(), channel, config).run(host));
@@ -153,6 +175,7 @@ async fn check_stop(text: &str, final_round: ScriptedRound, expected: &str) {
     assert_stopped(&session, &events, expected);
     let later = submit(&client, &mut session, 2).await;
     assert_continued(&later);
+    assert_eq!(session.run_stop_reason(), None);
     drop(client);
     task.await.unwrap().unwrap();
     kit.close().await.unwrap();
@@ -180,12 +203,20 @@ fn assert_stopped(session: &Session, events: &[Event], expected: &str) {
         Event::Item { item: Item::Tool { call, .. }, .. } if call.state == ToolState::Succeeded)));
     let frame = render::screen(session, 160, 40, &Default::default());
     assert!(frame.lines.join("\n").contains(expected));
-    assert!(frame.lines.join("\n").contains("Execution Failed"));
+    let reason = match expected {
+        "Tool round limit reached" => RunStopReason::ToolRoundLimit,
+        "output or context limit" => RunStopReason::TokenLimit,
+        "no final answer after using tools" => RunStopReason::NoFinalAnswer,
+        _ => panic!("unexpected test case {expected}"),
+    };
+    assert_eq!(session.run_stop_reason(), Some(reason));
+    assert!(frame.lines.join("\n").contains(reason.label()));
+    assert!(!frame.lines.join("\n").contains("Execution Failed"));
 }
 
 fn assert_continued(later: &[Event]) {
     assert!(later.iter().any(|e| matches!(e,
-        Event::MessageFinalized { message, .. } if message.text == "Work can continue.")));
+        Event::MessageFinalized { message, .. } | Event::Item { item: Item::Message(message), .. } if message.text == "Work can continue.")));
     assert!(later.iter().any(|e| matches!(
         e,
         Event::RunFinished {

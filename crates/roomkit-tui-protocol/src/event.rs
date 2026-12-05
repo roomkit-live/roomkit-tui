@@ -25,6 +25,34 @@ pub enum RunOutcome {
     Unknown,
 }
 
+/// Why the model stopped after partial work.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum RunStopReason {
+    /// Generation reached its output or context limit.
+    TokenLimit,
+    /// The configured number of tool rounds was reached.
+    ToolRoundLimit,
+    /// A model that used tools ended without a final answer.
+    NoFinalAnswer,
+    /// A newer host reported another reason.
+    #[serde(other)]
+    Unknown,
+}
+
+impl RunStopReason {
+    /// Short status for the conversation that owns the run.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::TokenLimit => "Response token limit reached",
+            Self::ToolRoundLimit => "Tool round limit reached",
+            Self::NoFinalAnswer => "No final answer after tool use",
+            Self::Unknown => "Response stopped",
+        }
+    }
+}
+
 /// Host events. Event delivery must preserve order within a connection.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[allow(
@@ -395,6 +423,16 @@ pub enum Event {
         message: MessageId,
         /// The run it was handed to.
         run: RunId,
+    },
+    /// The model stopped short of an answer. Sent before the matching failed
+    /// run ends, alongside a notice explaining how to continue.
+    RunStopReason {
+        /// View in which the reason applies.
+        conversation: ConversationId,
+        /// Run whose status the reason qualifies.
+        run: RunId,
+        /// Cause reported by the model loop.
+        reason: RunStopReason,
     },
     /// A host diagnostic suitable for the user, with credentials removed.
     Notice {

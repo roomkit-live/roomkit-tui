@@ -83,6 +83,11 @@ impl Session {
             } => self.on_operation_finished(&conversation, &operation, outcome),
             Event::Reply { request, error } => self.on_reply(request, error, at),
             Event::Notice { conversation, text } => self.on_notice(&conversation, &text),
+            Event::RunStopReason {
+                conversation,
+                run,
+                reason,
+            } => self.on_stop_reason(&conversation, &run, reason),
             Event::DraftPosition {
                 conversation,
                 message,
@@ -254,6 +259,7 @@ impl Session {
             outcome: None,
         });
         self.observed_run = None;
+        self.stop_reason = None;
         // A host action can launch an engine request from a detail panel.
         // Reveal the conversation once that operation has actually started.
         // A form submitted to wait for its completion stays for it.

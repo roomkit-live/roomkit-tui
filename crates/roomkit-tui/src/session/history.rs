@@ -49,6 +49,7 @@ impl Session {
             .as_ref()
             .is_some_and(|old| old.conversation != snapshot.conversation)
         {
+            self.live_runs.clear();
             self.images.clear();
             self.forget_steering();
             self.keep_draft();

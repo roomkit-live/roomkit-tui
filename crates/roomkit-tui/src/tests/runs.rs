@@ -257,3 +257,28 @@ fn the_bound_on_live_runs_keeps_the_earliest() {
     session.apply(finish("other-0", RunOutcome::Completed));
     assert_eq!(session.active_run(), Some(&RunId::from("deploy-1")));
 }
+
+#[test]
+fn a_stop_reason_belongs_to_its_failed_run_even_if_another_run_finishes_later() {
+    let mut session = session();
+    session.apply(start("review"));
+    session.apply(start("other"));
+    let stopped = |room: &str, run: &str| Event::RunStopReason {
+        conversation: room.into(),
+        run: run.into(),
+        reason: RunStopReason::TokenLimit,
+    };
+    session.apply(stopped("room-a", "review"));
+    session.apply(finish("review", RunOutcome::Failed));
+    session.apply(finish("other", RunOutcome::Completed));
+    session.apply(Event::Notice {
+        conversation: "room-a".into(),
+        text: "Settings saved".into(),
+    });
+    assert_eq!(session.run_stop_reason(), Some(RunStopReason::TokenLimit));
+    session.apply(start("next"));
+    session.apply(stopped("room-b", "next"));
+    session.apply(stopped("room-a", "review"));
+    session.apply(finish("next", RunOutcome::Failed));
+    assert_eq!(session.run_stop_reason(), None);
+}

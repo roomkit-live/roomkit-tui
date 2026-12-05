@@ -147,6 +147,7 @@ pub struct Session {
     /// The most severe outcome of the runs that finished while another ran
     /// on, since the room was last idle.
     held_outcome: Option<RunOutcome>,
+    stop_reason: Option<roomkit_tui_protocol::RunStopReason>,
     /// Messages sent while a turn ran, oldest first, and where they went.
     steered: Vec<(MessageId, Steering)>,
     /// Messages a run was started for, oldest first: one handed to a turn
@@ -214,6 +215,7 @@ impl Session {
             last_run: None,
             live_runs: Vec::new(),
             held_outcome: None,
+            stop_reason: None,
             steered: Vec::new(),
             answered: Vec::new(),
             drafts: Vec::new(),

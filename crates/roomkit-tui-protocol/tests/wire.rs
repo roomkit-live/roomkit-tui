@@ -218,6 +218,11 @@ fn every_event_round_trips() {
             conversation: room.clone(),
             cost: Some(ConversationCost::new(880_000, "USD", true)),
         },
+        Event::RunStopReason {
+            conversation: room.clone(),
+            run: "run".into(),
+            reason: RunStopReason::TokenLimit,
+        },
         Event::ContextExceeded {
             conversation: room.clone(),
             run: "run".into(),

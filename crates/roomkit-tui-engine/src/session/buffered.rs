@@ -37,22 +37,14 @@ impl<'a> Buffered<'a> {
         let Some(run) = self.run.take() else {
             return;
         };
-        let mut outcome = outcome;
-        let verdict = admitted
+        let ending = admitted
             .response_events
             .iter()
             .rev()
-            .find_map(crate::stream::loop_end);
-        if let Some((ended, notice)) = verdict.filter(|_| outcome == RunOutcome::Completed) {
-            outcome = ended;
-            if let Some(text) = notice {
-                let event = Event::Notice {
-                    conversation: self.room.into(),
-                    text: text.into(),
-                };
-                self.channel.publish(self.room, event);
-            }
-        }
+            .find_map(crate::loop_end::LoopEnd::from_row);
+        let outcome = ending
+            .filter(|_| outcome == RunOutcome::Completed)
+            .map_or(outcome, |end| end.report(self.channel, self.room, &run));
         self.end(run, outcome);
     }
 

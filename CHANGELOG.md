@@ -6,6 +6,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- A partial model turn shows whether it reached a token limit, exhausted its tool rounds, or returned no final answer.
+
 - Native frontends can reuse input recall, reasoning timing and the last reported context after a refusal.
 
 - Embedders can display and navigate the terminal's host-provided input completions and invoke an exact filtered choice.

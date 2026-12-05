@@ -30,7 +30,7 @@ pub use commands::{Choice, CommandSpec, InputAction, ModeState};
 pub use conversation::{
     Actor, Item, Message, RowPosition, Snapshot, Thinking, ToolCall, ToolState,
 };
-pub use event::{Event, RunOutcome};
+pub use event::{Event, RunOutcome, RunStopReason};
 pub use forms::{FieldKind, FormField, FormSpec, FormValues};
 pub use ids::{
     ActorId, CallId, ConversationId, MessageId, OperationId, PermissionId, QuestionId, RequestId,
