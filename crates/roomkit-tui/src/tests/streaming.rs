@@ -24,14 +24,49 @@ fn streamed_text_is_reconciled_with_final_message_without_duplication() {
             text: text.into(),
         });
     }
+    let message = Message::new("m-1", "agent", "Hello world");
+    assert!(session.is_message_streaming(&message));
     session.apply(Event::Item {
         conversation: "room-a".into(),
         item: Item::Message(Message::new("m-1", "agent", "Hello world!")),
     });
     assert_eq!(session.snapshot().unwrap().items.len(), 1);
+    assert!(!session.is_message_streaming(&message));
     assert!(
         matches!(&session.snapshot().unwrap().items[0], Item::Message(m) if m.text == "Hello world!")
     );
+}
+
+#[test]
+fn streaming_follows_the_draft_author_and_its_own_run() {
+    let mut session = session();
+    let first = Message::new("draft", "first", "one");
+    let second = Message::new("draft", "second", "two");
+    for (run, message) in [("run-1", &first), ("run-2", &second)] {
+        started(&mut session, run);
+        session.apply(Event::TextDelta {
+            conversation: "room-a".into(),
+            message: message.id.clone(),
+            actor: message.actor.clone(),
+            run: run.into(),
+            text: message.text.clone(),
+        });
+    }
+    assert!(session.is_message_streaming(&first));
+    assert!(session.is_message_streaming(&second));
+    session.apply(Event::MessageFinalized {
+        conversation: "room-a".into(),
+        draft: first.id.clone(),
+        message: Message::new("stored", "first", "done"),
+    });
+    assert!(!session.is_message_streaming(&first));
+    assert!(session.is_message_streaming(&second));
+    session.apply(Event::RunFinished {
+        conversation: "room-a".into(),
+        run: "run-2".into(),
+        outcome: RunOutcome::Interrupted,
+    });
+    assert!(!session.is_message_streaming(&second));
 }
 
 #[test]

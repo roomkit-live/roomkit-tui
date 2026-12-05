@@ -16,6 +16,7 @@ use super::{ObservedRun, Session};
 #[derive(Debug)]
 pub(super) struct StreamingDraft {
     message: MessageId,
+    actor: ActorId,
     run: RunId,
     position: Option<RowPosition>,
 }
@@ -39,6 +40,13 @@ fn blank_draft_to_the_end(
 }
 
 impl Session {
+    /// Whether this message in the current snapshot is still receiving text from a live run.
+    pub fn is_message_streaming(&self, message: &Message) -> bool {
+        self.drafts.iter().any(|draft| {
+            draft.message == message.id && draft.actor == message.actor && self.is_live(&draft.run)
+        })
+    }
+
     pub(super) fn on_snapshot(&mut self, mut snapshot: Snapshot) {
         if let Err(error) = snapshot.validate() {
             self.notice = error.to_string();
@@ -129,7 +137,7 @@ impl Session {
             return;
         }
         self.text_comes(run);
-        let position = self.streams(run, &message, position);
+        let position = self.streams(run, &actor, &message, position);
         let thought = position.and_then(|_| self.open_thought(run));
         self.update_text(run, &message, actor, text, position);
         if let Some(snapshot) = &mut self.snapshot {
@@ -181,21 +189,28 @@ impl Session {
     fn streams(
         &mut self,
         run: &RunId,
+        actor: &ActorId,
         message: &MessageId,
         position: Option<RowPosition>,
     ) -> Option<RowPosition> {
         if let Some(draft) = self
             .drafts
             .iter_mut()
-            .find(|draft| draft.message == *message)
+            .find(|draft| draft.message == *message && draft.actor == *actor)
         {
-            draft.position = position.or(draft.position);
+            if draft.run == *run {
+                draft.position = position.or(draft.position);
+            } else {
+                draft.run.clone_from(run);
+                draft.position = position;
+            }
             return draft.position;
         }
         remember(
             &mut self.drafts,
             StreamingDraft {
                 message: message.clone(),
+                actor: actor.clone(),
                 run: run.clone(),
                 position,
             },
@@ -204,11 +219,11 @@ impl Session {
     }
 
     /// The run that streamed `draft`, now finalized.
-    fn finalizes(&mut self, draft: &MessageId) -> Option<RunId> {
+    fn finalizes(&mut self, actor: &ActorId, draft: &MessageId) -> Option<RunId> {
         let at = self
             .drafts
             .iter()
-            .position(|entry| entry.message == *draft)?;
+            .position(|entry| entry.message == *draft && entry.actor == *actor)?;
         Some(self.drafts.remove(at).run)
     }
 
@@ -221,7 +236,7 @@ impl Session {
         if !self.is_current(conversation) {
             return;
         }
-        let run = self.finalizes(draft);
+        let run = self.finalizes(&message.actor, draft);
         self.answer_ended(run.as_ref());
         let limit = self.limits.text_bytes.get();
         let mut item = Item::Message(message);
@@ -262,6 +277,11 @@ impl Session {
     }
 
     pub(super) fn on_item(&mut self, conversation: &ConversationId, item: Item) {
+        if self.is_current(conversation)
+            && let Item::Message(message) = &item
+        {
+            self.finalizes(&message.actor, &message.id);
+        }
         let of_turn = self
             .handed
             .as_ref()
