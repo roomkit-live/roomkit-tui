@@ -38,7 +38,7 @@ impl PanelState {
                 a.value.len() > 1024
                     || a.label.len() > 256
                     || a.description.len() > 512
-                    || a.agent_profile.as_ref().is_some_and(|p| !p.fits())
+                    || !a.profile_details_fit()
             })
         {
             return None;

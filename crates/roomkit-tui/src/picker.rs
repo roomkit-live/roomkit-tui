@@ -58,6 +58,15 @@ pub(crate) fn bounded_choices(choices: Vec<Choice>) -> Vec<Choice> {
                     *field = bounded(field, 512);
                 }
             }
+            if let Some(profile) = &mut choice.provider_profile {
+                for field in [
+                    &mut profile.kind,
+                    &mut profile.endpoint,
+                    &mut profile.authentication,
+                ] {
+                    *field = bounded(field, 512);
+                }
+            }
             choice
         })
         .collect()

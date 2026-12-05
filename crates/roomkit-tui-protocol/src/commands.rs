@@ -68,6 +68,17 @@ impl AgentProfileSummary {
     }
 }
 
+/// Display fields for a saved provider connection. Authentication is a method label only.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProviderProfileSummary {
+    /// Provider, subscription or local runtime name.
+    pub kind: String,
+    /// Display address of the service, or where a local model runs.
+    pub endpoint: String,
+    /// How credentials are supplied, without credential values.
+    pub authentication: String,
+}
+
 /// An application-owned choice: its display text is separate from its value.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
@@ -81,6 +92,9 @@ pub struct Choice {
     /// Optional structured display information. The opaque choice value still owns the action.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub agent_profile: Option<Box<AgentProfileSummary>>,
+    /// Optional provider catalogue columns for a saved connection.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provider_profile: Option<Box<ProviderProfileSummary>>,
 }
 
 impl Choice {
@@ -91,7 +105,20 @@ impl Choice {
             label: label.into(),
             description: String::new(),
             agent_profile: None,
+            provider_profile: None,
         }
+    }
+
+    /// Whether the optional catalogue data fits the display field limits.
+    pub fn profile_details_fit(&self) -> bool {
+        self.agent_profile
+            .as_deref()
+            .is_none_or(AgentProfileSummary::fits)
+            && self.provider_profile.as_deref().is_none_or(|p| {
+                [&p.kind, &p.endpoint, &p.authentication]
+                    .iter()
+                    .all(|field| field.len() <= 512)
+            })
     }
 
     /// Set the secondary context.
@@ -142,10 +169,7 @@ impl ModeState {
                     && choice.value.len() <= MAX_LABEL_BYTES
                     && choice.label.len() <= MAX_MODE_LABEL_BYTES
                     && choice.description.len() <= MAX_MODE_DESCRIPTION_BYTES
-                    && choice
-                        .agent_profile
-                        .as_deref()
-                        .is_none_or(AgentProfileSummary::fits)
+                    && choice.profile_details_fit()
                     && values.insert(&choice.value)
             })
             && values.contains(&self.selected)

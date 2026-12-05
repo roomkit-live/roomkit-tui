@@ -6,6 +6,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Provider catalogue choices can supply a connection type, display endpoint and authentication method.
+
 - Agent catalogue choices can include a display group, purpose, model and connection for native frontends.
 
 - Frontends can use `Session::is_message_streaming` to distinguish a live reply from a completed message in the conversation.

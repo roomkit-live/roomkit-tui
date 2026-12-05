@@ -46,7 +46,7 @@ impl FormState {
                 field.name.is_empty() || field.name.len() > 64 || !names.insert(&field.name)
                     || field.label.len() > 256 || field.help.len() > 1024 || field.value.len() > 8192
                     || matches!(field.kind, FieldKind::Unknown)
-                    || matches!(&field.kind, FieldKind::Choice { choices } if choices.is_empty() || choices.len() > 500 || choices.iter().any(|c| c.value.len() > 1024 || c.label.len() > 256 || c.description.len() > 512 || c.agent_profile.as_ref().is_some_and(|p| !p.fits())))
+                    || matches!(&field.kind, FieldKind::Choice { choices } if choices.is_empty() || choices.len() > 500 || choices.iter().any(|c| c.value.len() > 1024 || c.label.len() > 256 || c.description.len() > 512 || !c.profile_details_fit()))
             })
         {
             return None;
