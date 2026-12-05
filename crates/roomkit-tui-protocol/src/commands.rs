@@ -92,6 +92,10 @@ pub struct Choice {
     /// Optional structured display information. The opaque choice value still owns the action.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub agent_profile: Option<Box<AgentProfileSummary>>,
+    /// Optional identifier for a locally bundled provider mark on a connection or setup action.
+    /// Frontends ignore unrecognized identifiers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provider_brand: Option<String>,
     /// Optional provider catalogue columns for a saved connection.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_profile: Option<Box<ProviderProfileSummary>>,
@@ -106,19 +110,29 @@ impl Choice {
             description: String::new(),
             agent_profile: None,
             provider_profile: None,
+            provider_brand: None,
         }
     }
 
     /// Whether the optional catalogue data fits the display field limits.
     pub fn profile_details_fit(&self) -> bool {
-        self.agent_profile
-            .as_deref()
-            .is_none_or(AgentProfileSummary::fits)
+        self.provider_brand.as_ref().is_none_or(|s| s.len() <= 64)
+            && self
+                .agent_profile
+                .as_deref()
+                .is_none_or(AgentProfileSummary::fits)
             && self.provider_profile.as_deref().is_none_or(|p| {
                 [&p.kind, &p.endpoint, &p.authentication]
                     .iter()
                     .all(|field| field.len() <= 512)
             })
+    }
+
+    /// Associate this choice with a known provider mark.
+    #[must_use]
+    pub fn with_provider_brand(mut self, brand: impl Into<String>) -> Self {
+        self.provider_brand = Some(brand.into());
+        self
     }
 
     /// Set the secondary context.
