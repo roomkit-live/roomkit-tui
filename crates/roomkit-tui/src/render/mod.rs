@@ -23,6 +23,8 @@ mod text;
 mod thinking;
 mod timeline;
 mod tool_cache;
+mod voice;
+pub use voice::VOCAL_CUES;
 mod welcome;
 
 pub(crate) use frame::TimelineRows;

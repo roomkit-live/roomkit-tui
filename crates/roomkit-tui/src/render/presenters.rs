@@ -127,7 +127,17 @@ impl Renderers {
         markdown: bool,
     ) -> Vec<Line> {
         let key = format!("{}\u{0}{}", message.actor, message.id);
-        let mut lines = self.markdown(&key, &message.text, width, markdown);
+        let mut lines = if super::voice::spoken(message) && message.text.contains('[') {
+            let mut body = if markdown {
+                crate::markdown::render(&message.text, width)
+            } else {
+                crate::content::plain(&message.text)
+            };
+            super::voice::style(&mut body);
+            crate::content::wrap(&body, width, true)
+        } else {
+            self.markdown(&key, &message.text, width, markdown)
+        };
         if let Some(style) = self.message_emphasis.and_then(|select| select(message)) {
             for span in lines.iter_mut().flatten() {
                 span.emphasis.bold |= style.bold;

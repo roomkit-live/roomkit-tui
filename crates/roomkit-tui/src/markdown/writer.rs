@@ -259,7 +259,7 @@ impl Writer {
     }
 }
 
-pub(super) fn render(source: &str, width: usize) -> Vec<Line> {
+pub(crate) fn render(source: &str, width: usize) -> Vec<Line> {
     let source = crate::render::sanitize(&crate::session::bounded(source, 65_536));
     let mut writer = Writer {
         width,

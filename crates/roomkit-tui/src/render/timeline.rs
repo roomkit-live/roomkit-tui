@@ -30,6 +30,7 @@ pub(super) struct Timeline {
 enum Segment<'a> {
     Group(Group<'a>),
     Item(&'a Item),
+    Voice(&'a [Item]),
 }
 
 #[derive(Default)]
@@ -130,7 +131,11 @@ fn segments<'a>(view: &View<'_>, items: &'a [Item]) -> Vec<(usize, Segment<'a>)>
     let mut segments = Vec::new();
     let mut index = 0;
     while index < items.len() {
-        if grouping && let Some(group) = Group::from_items(&items[index..]) {
+        let voice_len = super::voice::run(&items[index..], view.session);
+        if voice_len > 1 {
+            segments.push((index, Segment::Voice(&items[index..index + voice_len])));
+            index += voice_len;
+        } else if grouping && let Some(group) = Group::from_items(&items[index..]) {
             let len = group.len;
             segments.push((index, Segment::Group(group)));
             index += len;
@@ -144,15 +149,24 @@ fn segments<'a>(view: &View<'_>, items: &'a [Item]) -> Vec<(usize, Segment<'a>)>
 
 fn render(view: &View<'_>, snapshot: &Snapshot, segment: &Segment<'_>, cols: usize) -> Block {
     let mut block = match segment {
+        Segment::Voice([Item::Message(first), rest @ ..]) => Block {
+            lines: message::render(view, &super::voice::joined(first, rest), cols),
+            ..Block::default()
+        },
+        Segment::Voice(_) => return Block::default(),
         Segment::Group(group) => group_block(view, snapshot, group, cols),
         Segment::Item(Item::Approval(record)) => Block {
             lines: approval::receipt(view.session, record, cols),
             ..Block::default()
         },
-        Segment::Item(Item::Message(message)) if !message.text.trim().is_empty() => Block {
-            lines: message::render(view, message, cols),
-            ..Block::default()
-        },
+        Segment::Item(Item::Message(message))
+            if !message.text.trim().is_empty() && !super::voice::empty_cut(message) =>
+        {
+            Block {
+                lines: message::render(view, message, cols),
+                ..Block::default()
+            }
+        }
         Segment::Item(Item::Tool { actor, run, call }) => {
             tool_block(view, snapshot, (actor, run), call, cols)
         }

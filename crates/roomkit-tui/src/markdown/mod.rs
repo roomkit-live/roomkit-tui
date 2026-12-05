@@ -5,7 +5,7 @@ mod writer;
 #[cfg(test)]
 mod links_tests;
 
-use writer::render;
+pub(crate) use writer::render;
 
 use crate::{content, render::Line};
 
