@@ -26,7 +26,7 @@ mod search;
 mod sidebar;
 mod validity;
 
-pub use commands::{Choice, CommandSpec, InputAction, ModeState};
+pub use commands::{AgentProfileSummary, Choice, CommandSpec, InputAction, ModeState};
 pub use conversation::{
     Actor, Item, Message, RowPosition, Snapshot, Thinking, ToolCall, ToolState,
 };

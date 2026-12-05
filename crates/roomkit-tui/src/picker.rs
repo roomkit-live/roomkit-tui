@@ -45,9 +45,20 @@ pub(crate) fn bounded_choices(choices: Vec<Choice>) -> Vec<Choice> {
         .into_iter()
         .take(500)
         .filter(|choice| choice.value.len() <= 1024)
-        .map(|choice| {
-            Choice::new(choice.value, bounded(&choice.label, 256))
-                .with_description(bounded(&choice.description, 512))
+        .map(|mut choice| {
+            choice.label = bounded(&choice.label, 256);
+            choice.description = bounded(&choice.description, 512);
+            if let Some(profile) = &mut choice.agent_profile {
+                for field in [
+                    &mut profile.group,
+                    &mut profile.purpose,
+                    &mut profile.model,
+                    &mut profile.connection,
+                ] {
+                    *field = bounded(field, 512);
+                }
+            }
+            choice
         })
         .collect()
 }

@@ -34,10 +34,12 @@ impl PanelState {
             || spec.body.len() > 65_536
             || spec.actions.len() > 64
             || spec.dismiss.len() > 1024
-            || spec
-                .actions
-                .iter()
-                .any(|a| a.value.len() > 1024 || a.label.len() > 256 || a.description.len() > 512)
+            || spec.actions.iter().any(|a| {
+                a.value.len() > 1024
+                    || a.label.len() > 256
+                    || a.description.len() > 512
+                    || a.agent_profile.as_ref().is_some_and(|p| !p.fits())
+            })
         {
             return None;
         }

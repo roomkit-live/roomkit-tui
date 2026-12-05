@@ -46,6 +46,28 @@ impl CommandSpec {
     }
 }
 
+/// Human-readable columns for a saved agent in a profile catalogue.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AgentProfileSummary {
+    /// Group heading, such as “Project agents” or “Global agents”.
+    pub group: String,
+    /// The agent's purpose, if supplied.
+    pub purpose: String,
+    /// Display name of the selected model.
+    pub model: String,
+    /// Display name of the connection serving the model.
+    pub connection: String,
+}
+
+impl AgentProfileSummary {
+    /// Whether these display fields fit within a choice's secondary-text limits.
+    pub fn fits(&self) -> bool {
+        [&self.group, &self.purpose, &self.model, &self.connection]
+            .iter()
+            .all(|field| field.len() <= 512)
+    }
+}
+
 /// An application-owned choice: its display text is separate from its value.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
@@ -56,6 +78,9 @@ pub struct Choice {
     pub label: String,
     /// Secondary context, such as a date or summary.
     pub description: String,
+    /// Optional structured display information. The opaque choice value still owns the action.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agent_profile: Option<Box<AgentProfileSummary>>,
 }
 
 impl Choice {
@@ -65,6 +90,7 @@ impl Choice {
             value: value.into(),
             label: label.into(),
             description: String::new(),
+            agent_profile: None,
         }
     }
 
@@ -116,6 +142,10 @@ impl ModeState {
                     && choice.value.len() <= MAX_LABEL_BYTES
                     && choice.label.len() <= MAX_MODE_LABEL_BYTES
                     && choice.description.len() <= MAX_MODE_DESCRIPTION_BYTES
+                    && choice
+                        .agent_profile
+                        .as_deref()
+                        .is_none_or(AgentProfileSummary::fits)
                     && values.insert(&choice.value)
             })
             && values.contains(&self.selected)
