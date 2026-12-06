@@ -3,11 +3,22 @@ use super::*;
 /// A completed generation with no visible answer is not a successful UI turn.
 #[tokio::test]
 async fn an_empty_answer_is_explained_once_preserves_usage_and_allows_retry() {
-    for text in ["", " \n"] {
+    for (text, reason, notice) in [
+        (
+            "",
+            FinishReason::Length,
+            "The model stopped at its output or context limit. Send a message to continue.",
+        ),
+        (
+            " \n",
+            FinishReason::Stop,
+            "The model returned no visible answer. Retry, or adjust the output limit and reasoning effort.",
+        ),
+    ] {
         let kit = RoomKit::new(Default::default());
         let provider = NamedProvider(ScriptedProvider::new([
             ScriptedRound::answering(text)
-                .with_finish_reason(FinishReason::Length)
+                .with_finish_reason(reason)
                 .with_usage(
                     json!({"input_tokens":20, "output_tokens":1024})
                         .as_object()
@@ -30,12 +41,7 @@ async fn an_empty_answer_is_explained_once_preserves_usage_and_allows_retry() {
                 _ => None,
             })
             .collect();
-        assert_eq!(
-            notices,
-            [
-                "The model returned no visible answer. Retry, or adjust the output limit and reasoning effort."
-            ]
-        );
+        assert_eq!(notices, [notice]);
         assert!(
             events.iter().any(|e| matches!(e,
                 Event::ContextUpdated { usage, .. } if usage.tokens == 1044
