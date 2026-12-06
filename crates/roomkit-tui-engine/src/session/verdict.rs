@@ -214,7 +214,7 @@ mod tests {
 
     #[test]
     fn a_length_stop_with_no_final_row_fails_only_the_addressed_agents_operation() {
-        let mut settled = Settled::now(InboundResult::default());
+        let settled = Settled::now(InboundResult::default());
         settled.result.response_metadata.insert(
             "turns",
             serde_json::json!({
