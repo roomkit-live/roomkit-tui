@@ -176,6 +176,9 @@ pub struct Choice {
     pub label: String,
     /// Secondary context, such as a date or summary.
     pub description: String,
+    /// Last activity of a conversation, in Unix milliseconds, when known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_activity_ms: Option<i64>,
     /// Optional structured display information. The opaque choice value still owns the action.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub agent_profile: Option<Box<AgentProfileSummary>>,
@@ -201,6 +204,7 @@ impl Choice {
             value: value.into(),
             label: label.into(),
             description: String::new(),
+            last_activity_ms: None,
             agent_profile: None,
             provider_profile: None,
             provider_brand: None,

@@ -29,6 +29,36 @@ impl BackgroundStatus {
     }
 }
 
+/// One labelled value in a detail panel. Paths and identifiers can use monospace.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PanelDetail {
+    /// Human-readable term.
+    pub label: String,
+    /// Original, selectable text.
+    pub value: String,
+    /// Display technical values in a fixed-width font.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub monospace: bool,
+}
+
+impl PanelDetail {
+    /// A plain label and value.
+    pub fn new(label: impl Into<String>, value: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+            value: value.into(),
+            monospace: false,
+        }
+    }
+
+    /// Use a fixed-width font for the value.
+    #[must_use]
+    pub fn mono(mut self) -> Self {
+        self.monospace = true;
+        self
+    }
+}
+
 /// One readable block of a detail panel, with an optional status indicator.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
@@ -37,6 +67,9 @@ pub struct PanelSection {
     pub title: String,
     /// Plain text that may contain line breaks.
     pub body: String,
+    /// Optional structured equivalent of the section body.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub details: Vec<PanelDetail>,
     /// Semantic status of this section.
     pub tone: SidebarTone,
 }
@@ -47,9 +80,23 @@ impl PanelSection {
         Self {
             title: title.into(),
             body: body.into(),
+            details: Vec::new(),
             tone: SidebarTone::Neutral,
         }
     }
+    /// Create a section with the same content in structured and plain-text form.
+    pub fn from_details(title: impl Into<String>, details: Vec<PanelDetail>) -> Self {
+        let body = details
+            .iter()
+            .map(|d| format!("{}: {}", d.label, d.value))
+            .collect::<Vec<_>>()
+            .join("\n");
+        Self {
+            details,
+            ..Self::new(title, body)
+        }
+    }
+
     /// Set a status without prescribing a color.
     #[must_use]
     pub fn with_tone(mut self, tone: SidebarTone) -> Self {

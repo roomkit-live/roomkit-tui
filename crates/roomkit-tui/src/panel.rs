@@ -49,6 +49,18 @@ impl PanelState {
         {
             spec.sections.clear();
         }
+        // Older hosts send just a body. Oversized structured alternatives fall back to it.
+        let mut detail_bytes = 0;
+        for section in &mut spec.sections {
+            if section.details.len() > 64
+                || !section.details.iter().all(|d| {
+                    detail_bytes += d.label.len() + d.value.len();
+                    !d.label.is_empty() && d.label.len() <= 256 && detail_bytes <= 65_536
+                })
+            {
+                section.details.clear();
+            }
+        }
         spec.empty_title = spec
             .empty_title
             .filter(|title| !title.is_empty() && title.len() <= 256);
@@ -97,5 +109,24 @@ impl PanelState {
             name: self.spec.command.clone(),
             arguments: arguments.into(),
         }
+    }
+}
+
+#[cfg(test)]
+mod detail_tests {
+    use super::*;
+    use roomkit_tui_protocol::{PanelDetail, PanelSection};
+
+    #[test]
+    fn oversized_structured_values_keep_the_readable_fallback() {
+        let mut section = PanelSection::new("Storage", "Readable report");
+        section
+            .details
+            .push(PanelDetail::new("Log", "x".repeat(65_537)).mono());
+        let spec = PanelSpec::new("report", "diagnostics", "Report", "Readable report")
+            .with_sections(vec![section]);
+        let state = PanelState::new(spec).unwrap();
+        assert_eq!(state.spec.sections[0].body, "Readable report");
+        assert!(state.spec.sections[0].details.is_empty());
     }
 }
