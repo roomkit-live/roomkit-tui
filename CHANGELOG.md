@@ -6,6 +6,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Hosts can describe model library sources and listings. Desktop frontends can reuse the terminal’s spoken-turn grouping.
+
 - Provider catalogue choices can supply a local brand identifier for a setup action or saved connection, plus a connection type, display endpoint and authentication method.
 
 - Agent catalogue choices can include a display group, purpose, model and connection for native frontends.

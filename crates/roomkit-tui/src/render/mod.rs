@@ -24,7 +24,7 @@ mod thinking;
 mod timeline;
 mod tool_cache;
 mod voice;
-pub use voice::VOCAL_CUES;
+pub use voice::{VOCAL_CUES, empty_cut as empty_voice_cut, joined_spoken_turn};
 mod welcome;
 
 pub(crate) use frame::TimelineRows;

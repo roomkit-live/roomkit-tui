@@ -27,7 +27,8 @@ mod sidebar;
 mod validity;
 
 pub use commands::{
-    AgentProfileSummary, Choice, CommandSpec, InputAction, ModeState, ProviderProfileSummary,
+    AgentProfileSummary, Choice, CommandSpec, InputAction, ModeState, ModelLibraryEntry,
+    ProviderProfileSummary,
 };
 pub use conversation::{
     Actor, Item, Message, RowPosition, Snapshot, Thinking, ToolCall, ToolState,

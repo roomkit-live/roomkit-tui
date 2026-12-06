@@ -79,6 +79,64 @@ pub struct ProviderProfileSummary {
     pub authentication: String,
 }
 
+/// How to present a host action in a model library. Action values remain opaque.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum ModelLibraryEntry {
+    /// A catalogue to browse, paired with its related actions by provider brand.
+    Source {
+        /// Display name of the catalogue.
+        name: String,
+        /// Runtime or model format.
+        runtime: String,
+        /// Whether this installation can browse this catalogue.
+        available: bool,
+    },
+    /// Open installed models for this source.
+    Installed,
+    /// Broaden the source's search.
+    SearchAll,
+    /// Open transfers.
+    Transfers,
+    /// Navigate back without selecting a model.
+    Back,
+    /// Open the catalogue from an installed-model list.
+    Browse,
+    /// A searchable repository, model variant or installed checkpoint.
+    Item {
+        /// Compact human-readable name.
+        name: String,
+        /// Publisher, capabilities or file information.
+        detail: String,
+        /// Size or download count when supplied.
+        metric: String,
+        /// Availability or the action triggered by selection.
+        status: String,
+    },
+    /// Unrecognized presentation from a newer host.
+    #[serde(other)]
+    Unknown,
+}
+
+impl ModelLibraryEntry {
+    /// Whether the display fields fit the limit for secondary text.
+    pub fn fits(&self) -> bool {
+        match self {
+            Self::Source { name, runtime, .. } => name.len() <= 512 && runtime.len() <= 512,
+            Self::Item {
+                name,
+                detail,
+                metric,
+                status,
+            } => [name, detail, metric, status]
+                .iter()
+                .all(|s| s.len() <= 512),
+            _ => true,
+        }
+    }
+}
+
 /// An application-owned choice: its display text is separate from its value.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
@@ -96,6 +154,9 @@ pub struct Choice {
     /// Frontends ignore unrecognized identifiers.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_brand: Option<String>,
+    /// Optional model library presentation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model_library: Option<Box<ModelLibraryEntry>>,
     /// Optional provider catalogue columns for a saved connection.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_profile: Option<Box<ProviderProfileSummary>>,
@@ -111,12 +172,16 @@ impl Choice {
             agent_profile: None,
             provider_profile: None,
             provider_brand: None,
+            model_library: None,
         }
     }
 
     /// Whether the optional catalogue data fits the display field limits.
     pub fn profile_details_fit(&self) -> bool {
-        self.provider_brand.as_ref().is_none_or(|s| s.len() <= 64)
+        self.model_library
+            .as_deref()
+            .is_none_or(ModelLibraryEntry::fits)
+            && self.provider_brand.as_ref().is_none_or(|s| s.len() <= 64)
             && self
                 .agent_profile
                 .as_deref()
@@ -126,6 +191,13 @@ impl Choice {
                     .iter()
                     .all(|field| field.len() <= 512)
             })
+    }
+
+    /// Set the presentation for a model library action.
+    #[must_use]
+    pub fn with_model_library(mut self, entry: ModelLibraryEntry) -> Self {
+        self.model_library = Some(Box::new(entry));
+        self
     }
 
     /// Associate this choice with a known provider mark.
