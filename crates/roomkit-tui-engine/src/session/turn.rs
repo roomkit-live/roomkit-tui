@@ -236,11 +236,11 @@ impl<S: ConversationStore> Turn<S> {
         let explain = |error: &roomkit::model::ErrorRecord| {
             verdict::explained(&self.channel, &room, run.as_ref(), error)
         };
-        let verdict = Verdict::judge(&settled, explain);
+        let verdict = Verdict::judge(&settled, self.config.agent.as_str(), explain);
         if let Some(trigger) = &settled.result.event {
             publish_usage(&self.kit, &self.channel, &self.config, trigger).await;
         }
-        buffered.finish(&settled.result, verdict.outcome);
+        buffered.finish(&verdict);
         verdict.heard_from(&self.channel, &room, run.as_ref())
     }
 }

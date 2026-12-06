@@ -1,6 +1,5 @@
 //! Run boundaries a turn reports itself when the channel is not streaming.
 
-use roomkit::InboundResult;
 use roomkit_tui_protocol::{Event, RunId, RunOutcome};
 
 use crate::ConversationChannel;
@@ -30,22 +29,15 @@ impl<'a> Buffered<'a> {
         Self { channel, room, run }
     }
 
-    /// End the run with the agent loop's own verdict, which a buffered
-    /// delivery reports only in its final row. Without a stream, nothing
-    /// else reports an interrupted run.
-    pub(super) fn finish(mut self, admitted: &InboundResult, outcome: RunOutcome) {
+    /// Publish the same ending as the operation when no stream reports the run.
+    pub(super) fn finish(mut self, verdict: &super::verdict::Verdict) {
         let Some(run) = self.run.take() else {
             return;
         };
-        let ending = admitted
-            .response_events
-            .iter()
-            .rev()
-            .find_map(crate::loop_end::LoopEnd::from_row);
-        let outcome = ending
-            .filter(|_| outcome == RunOutcome::Completed)
-            .map_or(outcome, |end| end.report(self.channel, self.room, &run));
-        self.end(run, outcome);
+        if let Some(end) = &verdict.ending {
+            end.report(self.channel, self.room, &run);
+        }
+        self.end(run, verdict.outcome);
     }
 
     fn end(&self, run: RunId, outcome: RunOutcome) {

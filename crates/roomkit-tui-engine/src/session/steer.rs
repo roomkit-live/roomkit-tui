@@ -201,7 +201,11 @@ impl<S: ConversationStore> Steer<S> {
     async fn settle(&mut self, admitted: InboundResult) -> Verdict {
         let room = self.config.conversation().to_owned();
         let (false, Some(row)) = (admitted.blocked, admitted.event.clone()) else {
-            return Verdict::judge(&Settled::now(admitted), crate::diagnostics::explain);
+            return Verdict::judge(
+                &Settled::now(admitted),
+                self.config.agent.as_str(),
+                crate::diagnostics::explain,
+            );
         };
         self.channel.row(&row);
         let event = Event::MessageSteered {
@@ -218,7 +222,11 @@ impl<S: ConversationStore> Steer<S> {
         let explain = |error: &roomkit::model::ErrorRecord| {
             verdict::explained(&self.channel, &room, Some(&own), error)
         };
-        Verdict::judge(&settled, explain).heard_from(&self.channel, &room, Some(&own))
+        Verdict::judge(&settled, self.config.agent.as_str(), explain).heard_from(
+            &self.channel,
+            &room,
+            Some(&own),
+        )
     }
 
     /// Hand the message keyed `key` to the agent's running turn, whoever

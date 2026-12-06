@@ -84,6 +84,7 @@ pub(super) fn explained(
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct Verdict {
     pub outcome: RunOutcome,
+    pub ending: Option<crate::loop_end::LoopEnd>,
     /// Why it failed, as the views are told.
     failure: Option<String>,
     /// The engine refused the message.
@@ -104,6 +105,7 @@ impl Verdict {
     pub(super) fn failed(failure: String) -> Self {
         Self {
             outcome: RunOutcome::Failed,
+            ending: None,
             failure: Some(failure),
             blocked: false,
             told: false,
@@ -114,7 +116,11 @@ impl Verdict {
     /// and the engine accepted, ends a turn interrupted: any other cut, as
     /// the kit's close, fails it. `explain` words an engine or provider
     /// error.
-    pub(super) fn judge(settled: &Settled, explain: impl FnOnce(&ErrorRecord) -> String) -> Self {
+    pub(super) fn judge(
+        settled: &Settled,
+        agent: &str,
+        explain: impl FnOnce(&ErrorRecord) -> String,
+    ) -> Self {
         let result = &settled.result;
         let cancelled = result.cancellation_reason.as_deref();
         let stopped = settled.interrupted && cancelled == Some("caller_cancelled");
@@ -127,13 +133,21 @@ impl Verdict {
         } else {
             settled.lost.as_ref().map(explain)
         };
+        let ending = if failure.is_none() && !stopped {
+            crate::loop_end::LoopEnd::for_agent(result, agent)
+        } else {
+            None
+        };
         let outcome = match (&failure, stopped) {
             (Some(_), _) => RunOutcome::Failed,
             (None, true) => RunOutcome::Interrupted,
-            (None, false) => RunOutcome::Completed,
+            (None, false) => ending
+                .as_ref()
+                .map_or(RunOutcome::Completed, |end| end.outcome),
         };
         Self {
             outcome,
+            ending,
             failure,
             blocked: result.blocked,
             told: false,
@@ -194,8 +208,24 @@ mod tests {
     }
 
     fn judged(settled: &Settled) -> (RunOutcome, Option<String>) {
-        let verdict = Verdict::judge(settled, |e| e.message.clone());
+        let verdict = Verdict::judge(settled, "agent", |e| e.message.clone());
         (verdict.outcome, verdict.failure)
+    }
+
+    #[test]
+    fn a_length_stop_with_no_final_row_fails_only_the_addressed_agents_operation() {
+        let mut settled = Settled::now(InboundResult::default());
+        settled.result.response_metadata.insert(
+            "turns",
+            serde_json::json!({
+                "agent": {"loop_end_reason": "truncated"}, "other": {"loop_end_reason": "completed"}
+            }),
+        );
+        assert_eq!(judged(&settled), (RunOutcome::Failed, None));
+        assert_eq!(
+            Verdict::judge(&settled, "other", |e| e.message.clone()).outcome,
+            RunOutcome::Completed
+        );
     }
 
     #[test]
@@ -215,7 +245,7 @@ mod tests {
         settled.result.blocked = true;
         settled.result.error = Some(ErrorRecord::new("ProviderError", "connect error"));
         settled.lost = Some(ErrorRecord::new("Error", "lost"));
-        let verdict = Verdict::judge(&settled, |e| format!("said {}", e.message));
+        let verdict = Verdict::judge(&settled, "agent", |e| format!("said {}", e.message));
         assert_eq!(verdict.failure.as_deref(), Some("said connect error"));
         assert_eq!(verdict.ended(), TurnOutcome::Blocked);
         let mut lost = Settled::now(InboundResult::default());

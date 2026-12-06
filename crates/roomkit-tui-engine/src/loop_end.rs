@@ -4,13 +4,36 @@ use roomkit_tui_protocol::{Event, RunId, RunOutcome, RunStopReason};
 
 use crate::ConversationChannel;
 
+#[derive(Debug, PartialEq, Eq)]
 pub(crate) struct LoopEnd {
-    outcome: RunOutcome,
+    pub(crate) outcome: RunOutcome,
     reason: Option<RunStopReason>,
     notice: Option<&'static str>,
 }
 
 impl LoopEnd {
+    /// The addressed agent can end a turn without producing a final timeline row.
+    pub(crate) fn for_agent(result: &roomkit::InboundResult, agent: &str) -> Option<Self> {
+        result
+            .response_metadata
+            .get("turns")
+            .and_then(|turns| {
+                turns
+                    .get(agent)?
+                    .get("loop_end_reason")?
+                    .as_str()
+                    .map(Self::from_reason)
+            })
+            .or_else(|| {
+                result
+                    .response_events
+                    .iter()
+                    .rev()
+                    .filter(|row| row.source.channel_id.as_str() == agent)
+                    .find_map(Self::from_row)
+            })
+    }
+
     pub(crate) fn from_row(row: &RoomEvent) -> Option<Self> {
         row.metadata
             .get("loop_end_reason")?
@@ -60,7 +83,7 @@ impl LoopEnd {
     }
 
     pub(crate) fn report(
-        self,
+        &self,
         channel: &ConversationChannel,
         room: &str,
         run: &RunId,
