@@ -73,6 +73,9 @@ pub struct PanelSpec {
     /// Structured alternative to the plain body.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sections: Vec<PanelSection>,
+    /// When the collection is empty, this heading accompanies the explanation in `body`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub empty_title: Option<String>,
     /// Selectable actions; choosing one sends its exact value to the command.
     pub actions: Vec<Choice>,
     /// Argument sent when the user dismisses the panel, for host-side cleanup.
@@ -93,6 +96,7 @@ impl PanelSpec {
             title: title.into(),
             body: body.into(),
             sections: Vec::new(),
+            empty_title: None,
             actions: Vec::new(),
             dismiss: String::new(),
         }
@@ -102,6 +106,18 @@ impl PanelSpec {
     #[must_use]
     pub fn with_sections(mut self, sections: Vec<PanelSection>) -> Self {
         self.sections = sections;
+        self
+    }
+
+    /// Describe an empty collection while keeping the explanation readable by plain-text clients.
+    #[must_use]
+    pub fn with_empty_state(
+        mut self,
+        title: impl Into<String>,
+        explanation: impl Into<String>,
+    ) -> Self {
+        self.empty_title = Some(title.into());
+        self.body = explanation.into();
         self
     }
 

@@ -49,6 +49,9 @@ impl PanelState {
         {
             spec.sections.clear();
         }
+        spec.empty_title = spec
+            .empty_title
+            .filter(|title| !title.is_empty() && title.len() <= 256);
         Some(Self {
             spec,
             selected: 0,
