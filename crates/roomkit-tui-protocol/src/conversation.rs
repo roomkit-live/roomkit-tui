@@ -377,6 +377,16 @@ pub struct Snapshot {
 }
 
 impl Snapshot {
+    /// The setup action offered before this conversation can accept its first message.
+    pub fn setup_action(&self) -> Option<(&CommandSpec, &str)> {
+        if !self.items.is_empty() || self.active_run.is_some() {
+            return None;
+        }
+        self.commands
+            .iter()
+            .find_map(|cmd| Some((cmd, cmd.setup_label.as_deref()?)))
+    }
+
     /// An idle conversation with one selected agent and no history. Add the
     /// selected agent to `actors`: terminals reject a snapshot without it.
     pub fn new(

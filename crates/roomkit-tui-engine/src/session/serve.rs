@@ -144,13 +144,14 @@ impl<'h, S: ConversationStore, H: CommandHandler> View<'h, S, H> {
             lifecycle.attached(&self.session.config);
         }
         self.progress = ToolProgress::new(snapshot.conversation.clone());
+        let show_error = snapshot.setup_action().is_none();
         self.send(Event::Snapshot(snapshot))?;
         self.updates = self.handler.subscribe(self.session.config.clone());
         if let Some(receiver) = &mut self.updates {
             let events = receiver.borrow_and_update().clone();
             self.publish(events)?;
         }
-        if let Some(text) = self.session.config.submission_error.clone() {
+        if show_error && let Some(text) = self.session.config.submission_error.clone() {
             let conversation = self.session.config.conversation().into();
             self.send(Event::Notice {
                 error: true,

@@ -14,6 +14,9 @@ pub struct CommandSpec {
     pub name: String,
     /// Short human-readable help.
     pub description: String,
+    /// Button label when this is the host's next setup step in an empty conversation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub setup_label: Option<String>,
     /// Argument hint, such as `[model]`.
     pub arguments: String,
     /// Optional first-argument choices supplied by the host.
@@ -28,6 +31,7 @@ impl CommandSpec {
             description: description.into(),
             arguments: String::new(),
             choices: Vec::new(),
+            setup_label: None,
         }
     }
 

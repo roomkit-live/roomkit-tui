@@ -52,7 +52,7 @@ pub(super) fn timeline(view: &View<'_>, cols: usize, rows: usize, scroll: usize)
     };
     if snapshot.items.is_empty() {
         return Timeline {
-            lines: empty_state(view, snapshot),
+            lines: empty_state(view, snapshot, cols),
             ..Timeline::default()
         };
     }
@@ -274,8 +274,25 @@ fn tool_state(view: &View<'_>, state: ToolState) -> (&'static str, &'static str,
     }
 }
 
-fn empty_state(view: &View<'_>, snapshot: &Snapshot) -> Vec<Line> {
+fn empty_state(view: &View<'_>, snapshot: &Snapshot, cols: usize) -> Vec<Line> {
     let session = view.session;
+    if let Some((action, label)) = snapshot.setup_action() {
+        let mut lines = vec![line(label, Tone::Primary)];
+        lines.extend(super::chrome::notice_rows(
+            &action.description,
+            cols,
+            3,
+            Tone::Text,
+        ));
+        lines.push(line(
+            format!(
+                "Enter to get started · {}{}",
+                session.command_prefix, action.name
+            ),
+            Tone::Accent,
+        ));
+        return lines;
+    }
     let mut lines = vec![
         line("", Tone::Text),
         line(" Start a conversation", Tone::Primary),

@@ -147,8 +147,14 @@ fn first_refused<'a, T>(
 /// command refused.
 fn advertised(commands: &[CommandSpec]) -> Result<BTreeSet<&str>, usize> {
     let mut names = BTreeSet::new();
+    let mut setup = None;
     let refused = first_refused(commands, MAX_SNAPSHOT_ENTRIES, |command| {
-        command_fits(command) && names.insert(command.name.as_str())
+        command.setup_label.as_ref().is_none_or(|label| {
+            !label.trim().is_empty()
+                && label.len() <= MAX_LABEL_BYTES
+                && setup.replace(()).is_none()
+        }) && command_fits(command)
+            && names.insert(command.name.as_str())
     });
     refused.map_or(Ok(names), Err)
 }

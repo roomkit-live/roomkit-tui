@@ -11,6 +11,35 @@ use crate::Session;
 use crate::render::{self, Renderers};
 
 #[test]
+fn empty_composer_opens_the_offered_setup_until_the_host_is_ready() {
+    let mut snap = snapshot();
+    let mut step = CommandSpec::new("connect", "Choose a connection and a model.");
+    step.setup_label = Some("Set up an agent".into());
+    snap.commands.push(step);
+    let mut session = Session::default();
+    session.apply(Event::Snapshot(snap.clone()));
+    for (width, height) in [(100, 40), (55, 18)] {
+        let frame = render::screen(&session, width, height, &Renderers::default());
+        assert!(frame.lines.join("\n").contains("Set up an agent"));
+    }
+    assert_eq!(
+        session.input_command().unwrap(),
+        Command::Invoke {
+            name: "connect".into(),
+            arguments: String::new()
+        }
+    );
+    session.set_draft("/summarize");
+    assert!(
+        matches!(session.input_command(), Ok(Command::Invoke { name, .. }) if name == "summarize")
+    );
+    session.set_draft("");
+    snap.commands.pop();
+    session.apply(Event::Snapshot(snap));
+    assert!(session.input_command().is_err());
+}
+
+#[test]
 fn host_modes_cycle_without_optimistic_policy_changes_or_losing_the_draft() {
     let mut state = snapshot();
     state

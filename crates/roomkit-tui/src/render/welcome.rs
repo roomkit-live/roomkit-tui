@@ -40,7 +40,13 @@ pub(super) fn screen(view: &View<'_>, width: u16, height: u16) -> Option<Frame> 
     let mut lines = artwork(welcome, &options.branding.name, inner);
     lines.push(Vec::new());
     lines.push(center(
-        &format!("{} · Start a conversation", options.branding.name),
+        &format!(
+            "{} · {}",
+            options.branding.name,
+            snapshot
+                .setup_action()
+                .map_or("Start a conversation", |(_, label)| label)
+        ),
         inner,
         Tone::Muted,
     ));
@@ -53,6 +59,19 @@ pub(super) fn screen(view: &View<'_>, width: u16, height: u16) -> Option<Frame> 
     if !session.notice.is_empty() {
         let notice = notice_rows(&session.notice, inner, NOTICE_LINES, Tone::Warning);
         lines.extend(notice.into_iter().map(|row| centered(row, inner)));
+        lines.push(Vec::new());
+    }
+    if let Some((action, _)) = snapshot.setup_action() {
+        let help = notice_rows(&action.description, inner, NOTICE_LINES, Tone::Text);
+        lines.extend(help.into_iter().map(|row| centered(row, inner)));
+        lines.push(center(
+            &format!(
+                "Press Enter to get started or type {}{}",
+                session.command_prefix, action.name
+            ),
+            inner,
+            Tone::Accent,
+        ));
         lines.push(Vec::new());
     }
     let body_offset = lines.len();

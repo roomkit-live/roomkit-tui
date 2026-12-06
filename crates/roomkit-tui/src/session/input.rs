@@ -155,6 +155,15 @@ impl Session {
     pub fn input_command(&self) -> Result<Command, SessionError> {
         let snapshot = self.snapshot.as_ref().ok_or(SessionError::WaitingForHost)?;
         if self.editor.text().trim().is_empty() && self.images.is_empty() {
+            if self.editor.text().is_empty()
+                && !self.is_executing()
+                && let Some((action, _)) = snapshot.setup_action()
+            {
+                return Ok(Command::Invoke {
+                    name: action.name.clone(),
+                    arguments: String::new(),
+                });
+            }
             return Err(SessionError::EmptyMessage);
         }
         if self.images_pending() {
