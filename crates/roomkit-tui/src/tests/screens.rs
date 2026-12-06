@@ -203,6 +203,7 @@ fn centered_welcome_reuses_the_composer_and_restores_conversation_layout() {
     s.apply(Event::Snapshot(snapshot()));
     assert!(draw(&s, 140, 40).lines.join("\n").contains("CUSTOM MARK"));
     s.apply(Event::Notice {
+        error: false,
         conversation: "room-a".into(),
         text: "Please check this setting".into(),
     });

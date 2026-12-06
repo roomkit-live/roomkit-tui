@@ -102,6 +102,7 @@ impl LoopEnd {
             channel.publish(
                 room,
                 Event::Notice {
+                    error: true,
                     conversation: room.into(),
                     text: text.into(),
                 },

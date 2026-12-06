@@ -115,6 +115,7 @@ impl Session {
             self.held_outcome = None;
             self.stop_reason = None;
             self.notice.clear();
+            self.error.clear();
         }
         if self.active_run() != earliest.as_ref() {
             self.follow_earliest();

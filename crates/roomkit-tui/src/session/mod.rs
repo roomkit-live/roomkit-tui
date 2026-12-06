@@ -124,6 +124,8 @@ pub struct Session {
     pub(crate) command_prefix: char,
     pub(crate) snapshot: Option<Snapshot>,
     pub(crate) notice: String,
+    error: String,
+    pub(crate) error_page: usize,
     pub(crate) quit_until: Option<Duration>,
     /// Key whose second press confirms the armed exit.
     pub(crate) quit_key: &'static str,
@@ -199,6 +201,8 @@ impl Session {
             command_prefix: '/',
             snapshot: None,
             notice: String::new(),
+            error: String::new(),
+            error_page: 0,
             quit_until: None,
             quit_key: "Ctrl+C",
             expanded: false,
@@ -298,7 +302,28 @@ impl Session {
 
     /// The current bounded, user-visible diagnostic; empty when there is none.
     pub fn notice(&self) -> &str {
-        &self.notice
+        self.error().unwrap_or(&self.notice)
+    }
+
+    /// The current failure, until dismissed or superseded in this conversation.
+    pub fn error(&self) -> Option<&str> {
+        (!self.error.is_empty()).then_some(&self.error)
+    }
+
+    /// Show a local failure through the same channel as a host rejection.
+    pub fn report_error(&mut self, message: impl AsRef<str>) {
+        self.error_page = 0;
+        self.error = bounds::bounded(message.as_ref(), self.limits.text_bytes.get());
+        self.notice.clear();
+    }
+
+    /// Close the visible diagnostic without sending a command or modifying the draft.
+    pub fn dismiss_notice(&mut self) {
+        if self.error.is_empty() {
+            self.notice.clear();
+        } else {
+            self.error.clear();
+        }
     }
 
     /// Confirm a copy on a free notice line: `copied` when the computer's

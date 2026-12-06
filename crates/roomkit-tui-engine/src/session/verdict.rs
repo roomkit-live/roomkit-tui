@@ -173,6 +173,7 @@ impl Verdict {
             return;
         };
         let event = Event::Notice {
+            error: true,
             conversation: room.into(),
             text: text.clone(),
         };

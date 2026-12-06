@@ -209,7 +209,7 @@ impl View {
                     .copy(&mut self.session, &mut self.terminal.stdout, &text)?;
             }
             Ok(None) => {}
-            Err(message) => self.session.notice = message.into(),
+            Err(message) => self.session.report_error(message),
         }
         Ok(())
     }

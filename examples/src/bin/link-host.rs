@@ -58,6 +58,7 @@ fn serve(host: &Host) {
                 "n".repeat(60)
             );
             drop(host.try_send(Event::Notice {
+                error: false,
                 conversation: "room".into(),
                 text: format!("Select Global at {url} to use it."),
             }));

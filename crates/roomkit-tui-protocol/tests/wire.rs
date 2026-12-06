@@ -234,6 +234,7 @@ fn every_event_round_trips() {
             usage: ContextUsage::new(92_000).with_capacity(200_000).estimated(),
         },
         Event::Notice {
+            error: false,
             conversation: room,
             text: "Check the provider".into(),
         },
@@ -241,6 +242,19 @@ fn every_event_round_trips() {
     for event in events {
         round_trip(&event);
     }
+}
+
+#[test]
+fn old_notice_payloads_stay_informational_and_errors_keep_their_severity() {
+    let old = json!({"kind":"notice","conversation":"room","text":"Updated"});
+    let notice: Event = serde_json::from_value(old.clone()).unwrap();
+    assert_eq!(round_trip(&notice), old);
+    let failure = Event::Notice {
+        conversation: "room".into(),
+        text: "Unavailable".into(),
+        error: true,
+    };
+    assert_eq!(round_trip(&failure)["error"], true);
 }
 
 #[test]

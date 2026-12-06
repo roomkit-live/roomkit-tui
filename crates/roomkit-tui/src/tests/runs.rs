@@ -272,6 +272,7 @@ fn a_stop_reason_belongs_to_its_failed_run_even_if_another_run_finishes_later() 
     session.apply(finish("review", RunOutcome::Failed));
     session.apply(finish("other", RunOutcome::Completed));
     session.apply(Event::Notice {
+        error: false,
         conversation: "room-a".into(),
         text: "Settings saved".into(),
     });

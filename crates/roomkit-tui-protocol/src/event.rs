@@ -438,6 +438,9 @@ pub enum Event {
     Notice {
         /// View in which the diagnostic is relevant.
         conversation: ConversationId,
+        /// Whether this diagnostic reports a failure. Older hosts send ordinary notices.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        error: bool,
         /// Human-readable diagnostic.
         text: String,
     },

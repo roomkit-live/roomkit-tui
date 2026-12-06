@@ -41,6 +41,7 @@ fn serve(host: &Host) {
             let waited = first.map_or(0, |at: Instant| at.elapsed().as_millis());
             let text = format!("Taken after {refusals} refusals, {waited} ms apart");
             let notice = Event::Notice {
+                error: false,
                 conversation: "room".into(),
                 text,
             };

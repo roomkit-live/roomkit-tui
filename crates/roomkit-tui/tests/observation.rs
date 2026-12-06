@@ -254,6 +254,7 @@ fn optional_observation_keeps_only_latest_facts_and_never_changes_the_session() 
     assert_eq!(observer.latest().unwrap().title, "Order 999");
     let latest = observer.latest();
     observed.apply(Event::Notice {
+        error: false,
         conversation: "orders".into(),
         text: "Private diagnostics".into(),
     });

@@ -170,7 +170,7 @@ fn send_now(session: &mut Session, client: &Client) {
         Ok(()) => {
             send_waiting(session, client, Duration::ZERO);
         }
-        Err(error) => session.notice = error.to_string(),
+        Err(error) => session.report_error(error.to_string()),
     }
 }
 
@@ -191,7 +191,7 @@ pub fn send_waiting(session: &mut Session, client: &Client, now: Duration) -> bo
             None => session.keep_draft(),
         },
         Err(error) => {
-            session.notice = error.to_string();
+            session.report_error(error.to_string());
             session.keep_draft();
         }
     }
@@ -232,6 +232,6 @@ fn submit(session: &mut Session, client: &Client) {
     }
     match session.input_command() {
         Ok(command) => send(session, client, command, true),
-        Err(error) => session.notice = error.to_string(),
+        Err(error) => session.report_error(error.to_string()),
     }
 }

@@ -146,6 +146,7 @@ async fn forms_dispatch_only_advertised_bounded_scoped_values_and_setup_blocks_m
             }
             self.0.fetch_add(1, Ordering::SeqCst);
             Ok(CommandResult::Events(vec![Event::Notice {
+                error: false,
                 conversation: "room".into(),
                 text: "Saved".into(),
             }]))

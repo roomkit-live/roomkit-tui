@@ -49,7 +49,7 @@ impl Session {
 
     pub(super) fn on_snapshot(&mut self, mut snapshot: Snapshot) {
         if let Err(error) = snapshot.validate() {
-            self.notice = error.to_string();
+            self.report_error(error.to_string());
             return;
         }
         if self
@@ -119,6 +119,7 @@ impl Session {
         self.sidebar = None;
         self.panel = None;
         self.notice.clear();
+        self.error.clear();
         self.quit_until = None;
     }
 

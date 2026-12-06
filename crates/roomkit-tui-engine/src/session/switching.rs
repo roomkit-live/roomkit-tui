@@ -138,7 +138,14 @@ mod tests {
     fn notice(room: &str, text: &str) -> (String, Event) {
         let conversation = room.into();
         let text = text.into();
-        (room.to_owned(), Event::Notice { conversation, text })
+        (
+            room.to_owned(),
+            Event::Notice {
+                error: false,
+                conversation,
+                text,
+            },
+        )
     }
 
     /// A frame of the room being reached is counted by what is read there;

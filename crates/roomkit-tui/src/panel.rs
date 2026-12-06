@@ -118,15 +118,16 @@ mod detail_tests {
     use roomkit_tui_protocol::{PanelDetail, PanelSection};
 
     #[test]
-    fn oversized_structured_values_keep_the_readable_fallback() {
+    fn oversized_structured_values_keep_the_readable_fallback() -> Result<(), &'static str> {
         let mut section = PanelSection::new("Storage", "Readable report");
         section
             .details
             .push(PanelDetail::new("Log", "x".repeat(65_537)).mono());
         let spec = PanelSpec::new("report", "diagnostics", "Report", "Readable report")
             .with_sections(vec![section]);
-        let state = PanelState::new(spec).unwrap();
+        let state = PanelState::new(spec).ok_or("expected a readable panel")?;
         assert_eq!(state.spec.sections[0].body, "Readable report");
         assert!(state.spec.sections[0].details.is_empty());
+        Ok(())
     }
 }

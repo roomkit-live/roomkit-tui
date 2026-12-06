@@ -289,6 +289,7 @@ impl<S: ConversationStore> Steer<S> {
     fn notice(&self, text: &str) {
         let room = self.config.conversation();
         let event = Event::Notice {
+            error: true,
             conversation: room.into(),
             text: text.into(),
         };

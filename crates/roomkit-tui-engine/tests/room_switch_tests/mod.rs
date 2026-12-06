@@ -706,7 +706,11 @@ async fn a_question_in_a_room_left_leaves_a_notice_where_the_view_is() {
         ask_in_first_room(&channel);
         let (shown, notice) = loop {
             match next(&client).await {
-                Event::Notice { conversation, text } => break (conversation, text),
+                Event::Notice {
+                    error: false,
+                    conversation,
+                    text,
+                } => break (conversation, text),
                 Event::QuestionAsked { .. } => panic!("A card crossed rooms ({elsewhere})"),
                 _ => {}
             }

@@ -101,7 +101,7 @@ fn a_refused_answer_lets_the_card_answer_again() {
         error: Some("Temporary failure".into()),
     });
     assert!(!session.question().unwrap().sent);
-    assert!(!session.notice.is_empty());
+    assert!(session.error().is_some());
 }
 
 #[test]
@@ -191,7 +191,7 @@ fn a_view_keeps_a_bounded_number_of_question_cards() {
         session.observation().unwrap().questions.len(),
         limits::MAX_PENDING_QUESTIONS
     );
-    assert!(!session.notice.is_empty());
+    assert!(session.error().is_some());
 }
 
 #[test]

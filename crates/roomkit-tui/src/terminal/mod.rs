@@ -307,6 +307,9 @@ impl View {
             }
             return true;
         }
+        if self.session.error().is_some() && matches!(key.code, KeyCode::Esc | KeyCode::F(3)) {
+            return false; // Dismissing or paging the error never acts on the card underneath.
+        }
         if keys::acts_unseen(frame, &self.session, key) {
             return true;
         }

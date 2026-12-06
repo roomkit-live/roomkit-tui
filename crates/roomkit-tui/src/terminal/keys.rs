@@ -70,6 +70,14 @@ pub(super) fn handle_key(
     if !is_quit_key(key) {
         session.quit_until = None;
     }
+    if key.code == KeyCode::F(3) && session.error().is_some() {
+        session.error_page = session.error_page.wrapping_add(1);
+        return Outcome::Stay;
+    }
+    if key.code == KeyCode::Esc && session.error().is_some() {
+        session.dismiss_notice();
+        return Outcome::Stay;
+    }
     if is_ctrl(key, 'd') {
         return detach(session, now);
     }
@@ -177,7 +185,7 @@ fn form_key(session: &mut Session, client: &Client, key: KeyEvent) {
     }
     match form.submission() {
         Ok(command) => send(session, client, command, false),
-        Err(error) => session.notice = error.to_string(),
+        Err(error) => session.report_error(error.to_string()),
     }
 }
 

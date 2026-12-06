@@ -124,6 +124,7 @@ mod tests {
 
     fn notice(text: &str) -> Event {
         Event::Notice {
+            error: false,
             conversation: ConversationId::from("room"),
             text: text.into(),
         }

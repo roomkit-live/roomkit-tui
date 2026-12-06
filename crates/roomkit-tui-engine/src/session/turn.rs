@@ -136,6 +136,7 @@ impl<S: ConversationStore> Turn<S> {
                 channel.publish(
                     &room,
                     Event::Notice {
+                        error: true,
                         conversation,
                         text: text.into(),
                     },
@@ -180,6 +181,7 @@ impl<S: ConversationStore> Turn<S> {
     fn notice(&self, text: &str) {
         let room = self.config.conversation();
         let event = Event::Notice {
+            error: true,
             conversation: room.into(),
             text: text.into(),
         };

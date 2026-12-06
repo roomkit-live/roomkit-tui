@@ -152,7 +152,11 @@ impl<'h, S: ConversationStore, H: CommandHandler> View<'h, S, H> {
         }
         if let Some(text) = self.session.config.submission_error.clone() {
             let conversation = self.session.config.conversation().into();
-            self.send(Event::Notice { conversation, text })?;
+            self.send(Event::Notice {
+                error: true,
+                conversation,
+                text,
+            })?;
         }
         Ok(())
     }
@@ -210,8 +214,9 @@ impl<'h, S: ConversationStore, H: CommandHandler> View<'h, S, H> {
             Ok((room, event)) if self.waits_in_a_room_left(&room, &event) => {
                 self.tell_waiting(&event)
             }
-            Ok((room, Event::Notice { text, .. })) if self.tells_notices_of(&room) => {
+            Ok((room, Event::Notice { text, error, .. })) if self.tells_notices_of(&room) => {
                 self.send(Event::Notice {
+                    error,
                     conversation: here.as_str().into(),
                     text,
                 })?;
@@ -237,6 +242,7 @@ impl<'h, S: ConversationStore, H: CommandHandler> View<'h, S, H> {
             "open it again to answer"
         };
         self.send(Event::Notice {
+            error: false,
             conversation: self.session.config.conversation().into(),
             text: format!("An agent of a conversation you left {what}: {back}"),
         })?;

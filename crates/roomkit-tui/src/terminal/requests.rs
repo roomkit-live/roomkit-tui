@@ -18,10 +18,10 @@ pub(super) fn paste(session: &mut Session, text: &str) {
             if let Some(card) = session.question_mut()
                 && !card.insert(text)
             {
-                session.notice = format!(
+                session.report_error(format!(
                     "Input exceeds the {} KiB answer limit",
                     MAX_QUESTION_ANSWER_BYTES / 1024
-                );
+                ));
             }
         }
         Focus::Form => {
@@ -43,7 +43,7 @@ pub(super) fn paste(session: &mut Session, text: &str) {
             if session.editor.expanded_len().saturating_add(text.len()) <= MAX_INPUT_BYTES {
                 session.paste(text);
             } else {
-                session.notice = INPUT_TOO_LONG.into();
+                session.report_error(INPUT_TOO_LONG);
             }
         }
         _ => {}
@@ -85,7 +85,7 @@ pub(super) fn try_request(
     let request = match session.request(command) {
         Ok(request) => request,
         Err(error) => {
-            session.notice = error.to_string();
+            session.report_error(error.to_string());
             return None;
         }
     };
@@ -95,11 +95,11 @@ pub(super) fn try_request(
             Some(request.id)
         }
         Err(TrySendError::Full(_)) => {
-            session.notice = "Host is busy; input preserved, retry shortly".into();
+            session.report_error("Host is busy; input preserved, retry shortly");
             None
         }
         Err(TrySendError::Disconnected(_)) => {
-            session.notice = "Host disconnected; input preserved".into();
+            session.report_error("Host disconnected; input preserved");
             None
         }
     }

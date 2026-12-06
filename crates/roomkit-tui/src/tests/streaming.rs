@@ -145,10 +145,12 @@ fn accepted_interruption_does_not_claim_that_execution_has_stopped() {
 fn bounded_transport_retains_rejected_events_and_reports_disconnects() {
     let (client, host) = connection(NonZeroUsize::MIN);
     let first = Event::Notice {
+        error: false,
         conversation: "room-a".into(),
         text: "first".into(),
     };
     let second = Event::Notice {
+        error: false,
         conversation: "room-a".into(),
         text: "second".into(),
     };

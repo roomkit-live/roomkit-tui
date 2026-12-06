@@ -143,7 +143,14 @@ async fn concluded(
         Some(Err(rejection)) => {
             let (room, text) = (session.room.as_str(), rejection.message);
             let conversation = room.into();
-            channel.publish(room, Event::Notice { conversation, text });
+            channel.publish(
+                room,
+                Event::Notice {
+                    error: true,
+                    conversation,
+                    text,
+                },
+            );
             (TurnOutcome::Blocked, RunOutcome::Failed)
         }
         None => (TurnOutcome::Interrupted, RunOutcome::Interrupted),

@@ -6,7 +6,6 @@ use std::time::Duration;
 use roomkit_tui_protocol::{Command, Rejection, RequestId};
 
 use super::Session;
-use super::bounds::bounded;
 
 impl Session {
     pub(super) fn on_reply(
@@ -64,7 +63,7 @@ impl Session {
             _ => {}
         }
         if !silent {
-            self.notice = bounded(&error.message, self.limits.text_bytes.get());
+            self.report_error(error.message);
         }
     }
 

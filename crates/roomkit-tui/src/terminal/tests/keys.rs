@@ -940,3 +940,38 @@ fn ctrl_g_toggles_host_voice_without_submitting_a_draft_or_deciding_a_permission
     assert_eq!(session.permissions().len(), 1);
     assert_eq!(session.draft(), "unfinished draft");
 }
+
+#[test]
+fn a_host_error_has_its_own_rows_and_can_be_paged_and_closed_during_a_run() {
+    let (mut session, client, host) = fixture(true);
+    session.insert("Unsent draft");
+    let message = (1..=12)
+        .map(|n| format!("Detail {n}"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    session.apply(Event::Notice {
+        conversation: "room".into(),
+        text: message,
+        error: true,
+    });
+    session.apply(Event::Notice {
+        conversation: "room".into(),
+        text: "Saved".into(),
+        error: false,
+    });
+    let screen = |s: &Session| {
+        render::screen(s, 66, 24, &Renderers::default())
+            .lines
+            .join("\n")
+    };
+    let first = screen(&session);
+    assert!(first.contains("Esc close") && first.contains("F3 more") && first.contains("Detail 1"));
+    press(&mut session, &client, key(KeyCode::F(3)), Duration::ZERO);
+    assert!(screen(&session).contains("Detail 6"));
+    press(&mut session, &client, escape(), Duration::ZERO);
+    assert!(session.error().is_none());
+    assert_eq!(session.notice(), "Saved");
+    assert_eq!(session.draft(), "Unsent draft");
+    assert!(host.try_recv().is_err());
+    assert!(!screen(&session).contains("Esc close"));
+}

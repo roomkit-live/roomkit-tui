@@ -82,7 +82,11 @@ impl Session {
                 outcome,
             } => self.on_operation_finished(&conversation, &operation, outcome),
             Event::Reply { request, error } => self.on_reply(request, error, at),
-            Event::Notice { conversation, text } => self.on_notice(&conversation, &text),
+            Event::Notice {
+                error,
+                conversation,
+                text,
+            } => self.on_notice(&conversation, &text, error),
             Event::RunStopReason {
                 conversation,
                 run,
@@ -239,9 +243,13 @@ impl Session {
     }
 
     /// The host's diagnostic for the person, bounded like any text.
-    fn on_notice(&mut self, conversation: &ConversationId, text: &str) {
+    fn on_notice(&mut self, conversation: &ConversationId, text: &str, error: bool) {
         if self.is_current(conversation) {
-            self.notice = bounded(text, self.limits.text_bytes.get());
+            if error {
+                self.report_error(text);
+            } else {
+                self.notice = bounded(text, self.limits.text_bytes.get());
+            }
         }
     }
 
@@ -269,6 +277,7 @@ impl Session {
             self.form = None;
         }
         self.notice.clear();
+        self.error.clear();
     }
 
     fn on_operation_finished(

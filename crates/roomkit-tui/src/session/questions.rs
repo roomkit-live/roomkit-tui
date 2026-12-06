@@ -37,17 +37,19 @@ impl Session {
             return;
         }
         if self.questions.len() >= MAX_PENDING_QUESTIONS {
-            self.notice = "The agent asked more questions than this view keeps; \
-                           they were not shown"
-                .into();
+            self.report_error(
+                "The agent asked more questions than this view keeps; \
+                           they were not shown",
+            );
             return;
         }
         match QuestionCard::new(question) {
             Some(card) => self.questions.push(card),
             None => {
-                self.notice = "The agent asked questions this view cannot show in full; \
-                               they were not shown"
-                    .into();
+                self.report_error(
+                    "The agent asked questions this view cannot show in full; \
+                               they were not shown",
+                );
             }
         }
     }

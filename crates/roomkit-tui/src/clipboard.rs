@@ -99,7 +99,7 @@ impl Clipboard {
                 let _ = tx.send(read());
             });
         if spawn.is_err() {
-            session.notice = "Cannot start clipboard reader".into();
+            session.report_error("Cannot start clipboard reader");
             return;
         }
         self.pending = Some((
@@ -128,21 +128,21 @@ impl Clipboard {
         self.pending = None;
         self.suppress_until = now.saturating_add(Duration::from_millis(250));
         if current {
-            session.notice = match result {
+            match result {
                 Ok(Paste::Image(image)) => match session.add_image(image) {
-                    Ok(()) => "Image attached · Alt+Backspace removes it".into(),
-                    Err(error) => error.to_string(),
+                    Ok(()) => session.notice = "Image attached · Alt+Backspace removes it".into(),
+                    Err(error) => session.report_error(error.to_string()),
                 },
                 Ok(Paste::Text(text))
                     if session.editor.expanded_len().saturating_add(text.len())
                         <= MAX_INPUT_BYTES =>
                 {
                     session.paste(&text);
-                    String::new()
+                    session.notice.clear();
                 }
-                Ok(Paste::Text(_)) => INPUT_TOO_LONG.into(),
-                Err(error) => error,
-            };
+                Ok(Paste::Text(_)) => session.report_error(INPUT_TOO_LONG),
+                Err(error) => session.report_error(error),
+            }
         } else if session.notice == "Reading clipboard…" {
             session.notice.clear();
         }

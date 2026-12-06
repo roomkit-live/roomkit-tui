@@ -139,6 +139,7 @@ impl CommandExecution {
                         .into(),
                 };
                 let notice = Event::Notice {
+                    error: true,
                     conversation: conversation.clone(),
                     text,
                 };
@@ -157,6 +158,7 @@ impl CommandExecution {
         if !persist().await {
             let text = "Decision accepted, but its history could not be saved. This does not change the work.";
             let notice = Event::Notice {
+                error: true,
                 conversation: conversation.clone(),
                 text: text.into(),
             };

@@ -163,6 +163,7 @@ fn results_survive_refreshes_and_are_acknowledged_only_after_display() {
                 &mut bytes,
                 &mut session,
                 Event::Notice {
+                    error: false,
                     conversation: "room".into(),
                     text: "Unrelated refresh".into(),
                 },

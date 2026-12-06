@@ -223,6 +223,7 @@ enum Path {
 #[tokio::test]
 async fn a_mode_the_terminal_would_refuse_is_not_kept_on_any_path() {
     let attached = Event::Notice {
+        error: false,
         conversation: "room".into(),
         text: "attached".into(),
     };

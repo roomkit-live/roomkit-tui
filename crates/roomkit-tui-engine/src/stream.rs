@@ -273,6 +273,7 @@ impl<'a> Reader<'a> {
 
     fn notice(&self, text: &str) {
         self.publish(Event::Notice {
+            error: true,
             conversation: self.room.into(),
             text: text.into(),
         });

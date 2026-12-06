@@ -7,6 +7,7 @@ mod card;
 mod chrome;
 mod composer;
 mod context;
+mod error;
 mod footer;
 mod form;
 mod frame;
@@ -188,8 +189,24 @@ pub fn screen_with_options(
         elapsed,
     };
     let viewport_height = height.saturating_sub(margin);
-    let mut result = welcome::screen(&view, width, viewport_height)
-        .unwrap_or_else(|| conversation_screen(&view, width, viewport_height));
+    let banner = session
+        .error()
+        .filter(|_| viewport_height > 0)
+        .map(|message| error::banner(message, session.error_page, width, viewport_height));
+    let workspace_height =
+        viewport_height.saturating_sub(banner.as_ref().map_or(0, |b| b.lines.len() as u16));
+    let mut result = welcome::screen(&view, width, workspace_height)
+        .unwrap_or_else(|| conversation_screen(&view, width, workspace_height));
+    if let Some(banner) = banner {
+        result
+            .lines
+            .resize(usize::from(workspace_height), String::new());
+        result
+            .spans
+            .resize_with(usize::from(workspace_height), Vec::new);
+        result.lines.extend(banner.lines);
+        result.spans.extend(banner.spans);
+    }
     if margin > 0 {
         result.lines.resize(usize::from(height), String::new());
         result.spans.resize_with(usize::from(height), Vec::new);

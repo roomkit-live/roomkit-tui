@@ -19,9 +19,10 @@ impl Session {
             return;
         }
         if !permission.fits() || self.permissions().len() >= MAX_PENDING_PERMISSIONS {
-            self.notice = "The host asked for an approval this view cannot display in full; \
-                           it was not shown and will be refused when it expires"
-                .into();
+            self.report_error(
+                "The host asked for an approval this view cannot display in full; \
+                           it was not shown and will be refused when it expires",
+            );
             return;
         }
         let Some(snapshot) = &mut self.snapshot else {

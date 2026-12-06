@@ -198,7 +198,14 @@ impl Demo {
                 "Use {prefix}model balanced|fast or {prefix}effort low|medium|high (simulated settings)"
             );
             let conversation = self.snapshot.conversation.clone();
-            return vec![reply(id, None), Event::Notice { conversation, text }];
+            return vec![
+                reply(id, None),
+                Event::Notice {
+                    error: false,
+                    conversation,
+                    text,
+                },
+            ];
         }
         let Some(model) = &mut self.snapshot.model else {
             return vec![reply(id, Some("Model unavailable"))];

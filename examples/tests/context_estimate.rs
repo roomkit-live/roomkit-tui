@@ -325,6 +325,7 @@ async fn the_next_turn_s_measure_replaces_the_estimate_for_good() {
 
     // A state the host computed before the turn ended, read after it.
     let notice = Event::Notice {
+        error: false,
         conversation: "room".into(),
         text: "Compacted earlier".into(),
     };
@@ -393,6 +394,7 @@ async fn an_estimate_seen_during_a_turn_never_undoes_the_turn_s_measure() {
     assert!(view.footer().contains("context 147015/1000000"));
 
     let notice = Event::Notice {
+        error: false,
         conversation: "room".into(),
         text: "Compacted earlier".into(),
     };

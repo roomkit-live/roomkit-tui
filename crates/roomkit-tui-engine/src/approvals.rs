@@ -323,6 +323,7 @@ struct Settled {
 
 fn notice(room: &str, text: &str) -> Event {
     Event::Notice {
+        error: true,
         conversation: room.into(),
         text: text.into(),
     }

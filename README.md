@@ -419,6 +419,8 @@ that, and a very long reasoning keeps its end. The engine forwards the kit's
 | Shift+Tab | Switch to the host's next interaction mode; in a menu, move up |
 | Ctrl+V | Paste text, or an image when the host accepts images |
 | Alt+Backspace | Remove the last attached image |
+| Esc (error visible) | Close the error and keep the current draft or form |
+| F3 (long error) | Read the next page of the error |
 | F6 | Invoke the host's background-work command |
 | F7, F8 | Show or hide the sidebar; focus it |
 | Ctrl+C | Clear the draft and interrupt; press twice to exit |
