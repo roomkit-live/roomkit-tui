@@ -137,6 +137,35 @@ impl ModelLibraryEntry {
     }
 }
 
+/// Presentation of an action within a settings page. The command and its value remain authoritative.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum SettingRole {
+    /// An action above the scrolling contents.
+    Toolbar,
+    /// Return to the parent screen.
+    Back,
+    /// Removal or another destructive action.
+    Destructive,
+    /// A setting or configuration entry.
+    #[default]
+    #[serde(other)]
+    Row,
+}
+
+/// Group, action placement and short state supplied by the host.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct SettingEntry {
+    /// Section heading.
+    pub group: String,
+    /// Presentation of this action.
+    pub role: SettingRole,
+    /// Optional state such as Enabled or Disconnected.
+    pub status: String,
+}
+
 /// An application-owned choice: its display text is separate from its value.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
@@ -154,6 +183,9 @@ pub struct Choice {
     /// Frontends ignore unrecognized identifiers.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_brand: Option<String>,
+    /// Optional settings page presentation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub setting: Option<Box<SettingEntry>>,
     /// Optional model library presentation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model_library: Option<Box<ModelLibraryEntry>>,
@@ -173,14 +205,35 @@ impl Choice {
             provider_profile: None,
             provider_brand: None,
             model_library: None,
+            setting: None,
         }
+    }
+
+    /// Group this choice and optionally show its current state.
+    #[must_use]
+    pub fn with_setting(
+        mut self,
+        group: impl Into<String>,
+        role: SettingRole,
+        status: impl Into<String>,
+    ) -> Self {
+        self.setting = Some(Box::new(SettingEntry {
+            group: group.into(),
+            role,
+            status: status.into(),
+        }));
+        self
     }
 
     /// Whether the optional catalogue data fits the display field limits.
     pub fn profile_details_fit(&self) -> bool {
-        self.model_library
-            .as_deref()
-            .is_none_or(ModelLibraryEntry::fits)
+        self.setting
+            .as_ref()
+            .is_none_or(|s| s.group.len() <= 128 && s.status.len() <= 128)
+            && self
+                .model_library
+                .as_deref()
+                .is_none_or(ModelLibraryEntry::fits)
             && self.provider_brand.as_ref().is_none_or(|s| s.len() <= 64)
             && self
                 .agent_profile

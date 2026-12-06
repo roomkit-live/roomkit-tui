@@ -1,5 +1,5 @@
 //! Application-owned background status and read-only detail panels.
-use crate::Choice;
+use crate::{Choice, SidebarTone};
 use serde::{Deserialize, Serialize};
 
 /// A compact status control invoking an advertised application command.
@@ -29,6 +29,35 @@ impl BackgroundStatus {
     }
 }
 
+/// One readable block of a detail panel, with an optional status indicator.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct PanelSection {
+    /// Heading for the section.
+    pub title: String,
+    /// Plain text that may contain line breaks.
+    pub body: String,
+    /// Semantic status of this section.
+    pub tone: SidebarTone,
+}
+
+impl PanelSection {
+    /// Create a section carrying a plain-text description.
+    pub fn new(title: impl Into<String>, body: impl Into<String>) -> Self {
+        Self {
+            title: title.into(),
+            body: body.into(),
+            tone: SidebarTone::Neutral,
+        }
+    }
+    /// Set a status without prescribing a color.
+    #[must_use]
+    pub fn with_tone(mut self, tone: SidebarTone) -> Self {
+        self.tone = tone;
+        self
+    }
+}
+
 /// Read-only information and explicit host actions, independent of any tool domain.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
@@ -41,6 +70,9 @@ pub struct PanelSpec {
     pub title: String,
     /// Bounded plain text, never interpreted as executable terminal controls.
     pub body: String,
+    /// Structured alternative to the plain body.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sections: Vec<PanelSection>,
     /// Selectable actions; choosing one sends its exact value to the command.
     pub actions: Vec<Choice>,
     /// Argument sent when the user dismisses the panel, for host-side cleanup.
@@ -60,9 +92,17 @@ impl PanelSpec {
             command: command.into(),
             title: title.into(),
             body: body.into(),
+            sections: Vec::new(),
             actions: Vec::new(),
             dismiss: String::new(),
         }
+    }
+
+    /// Present the body as independently titled sections when supported.
+    #[must_use]
+    pub fn with_sections(mut self, sections: Vec<PanelSection>) -> Self {
+        self.sections = sections;
+        self
     }
 
     /// Set the selectable actions.

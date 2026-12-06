@@ -28,7 +28,7 @@ mod validity;
 
 pub use commands::{
     AgentProfileSummary, Choice, CommandSpec, InputAction, ModeState, ModelLibraryEntry,
-    ProviderProfileSummary,
+    ProviderProfileSummary, SettingEntry, SettingRole,
 };
 pub use conversation::{
     Actor, Item, Message, RowPosition, Snapshot, Thinking, ToolCall, ToolState,
@@ -42,7 +42,7 @@ pub use ids::{
 pub use images::{ImageMessage, ImageUpload};
 pub use limits::{MAX_IMAGE_BYTES, MAX_IMAGE_PIXELS, MAX_IMAGES};
 pub use measures::{ContextUsage, ConversationCost, ModelInfo, TokenUsage};
-pub use panels::{BackgroundStatus, PanelSpec};
+pub use panels::{BackgroundStatus, PanelSection, PanelSpec};
 pub use permissions::{Decision, Permission, PermissionDecision};
 pub use questions::{Question, QuestionAnswer, QuestionItem, QuestionOption};
 pub use rejection::{ErrorCode, Rejection};

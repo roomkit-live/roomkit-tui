@@ -27,7 +27,7 @@ impl PanelState {
         self.scroll
     }
 
-    pub(crate) fn new(spec: PanelSpec) -> Option<Self> {
+    pub(crate) fn new(mut spec: PanelSpec) -> Option<Self> {
         if spec.id.is_empty()
             || spec.id.len() > 256
             || spec.title.len() > 256
@@ -42,6 +42,12 @@ impl PanelState {
             })
         {
             return None;
+        }
+        if spec.sections.len() > 64
+            || spec.sections.iter().any(|s| s.title.len() > 256)
+            || spec.sections.iter().map(|s| s.body.len()).sum::<usize>() > 65_536
+        {
+            spec.sections.clear();
         }
         Some(Self {
             spec,
