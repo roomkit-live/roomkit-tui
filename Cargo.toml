@@ -13,13 +13,13 @@ repository = "https://github.com/roomkit-live/roomkit-tui"
 roomkit-tui-transport = { path = "crates/roomkit-tui-transport", version = "0.3.1" }
 roomkit-tui-engine = { path = "crates/roomkit-tui-engine", version = "0.3.1" }
 # One validated main commit for all engine crates; never depend on a sibling checkout.
-roomkit = { version = "0.3.0", git = "https://github.com/roomkit-live/roomkit-rs", rev = "6eb59bdc1edfbe72f92d74f0ded3fbe0c517c22b" }
-roomkit-core = { version = "0.3.0", git = "https://github.com/roomkit-live/roomkit-rs", rev = "6eb59bdc1edfbe72f92d74f0ded3fbe0c517c22b" }
-roomkit-ai = { version = "0.3.0", git = "https://github.com/roomkit-live/roomkit-rs", rev = "6eb59bdc1edfbe72f92d74f0ded3fbe0c517c22b" }
+roomkit = { version = "0.3.0", git = "https://github.com/roomkit-live/roomkit-rs", rev = "04df0c5de1b9893243a9501748d503918bcb132e" }
+roomkit-core = { version = "0.3.0", git = "https://github.com/roomkit-live/roomkit-rs", rev = "04df0c5de1b9893243a9501748d503918bcb132e" }
+roomkit-ai = { version = "0.3.0", git = "https://github.com/roomkit-live/roomkit-rs", rev = "04df0c5de1b9893243a9501748d503918bcb132e" }
 # The examples' model provider and the engine's SQLite store, at a revision
 # built on the same engine revision.
-roomkit-providers-openai = { version = "0.1.0-alpha.1", git = "https://github.com/roomkit-live/roomkit-providers", rev = "3732e6a539a8d1051315125e377be125997dff52" }
-roomkit-providers-sqlite = { version = "0.1.0-alpha.1", git = "https://github.com/roomkit-live/roomkit-providers", rev = "3732e6a539a8d1051315125e377be125997dff52" }
+roomkit-providers-openai = { version = "0.1.0-alpha.1", git = "https://github.com/roomkit-live/roomkit-providers", rev = "b2c875d7b1ac613fd5a35de3330d3f8d917ff0e5" }
+roomkit-providers-sqlite = { version = "0.1.0-alpha.1", git = "https://github.com/roomkit-live/roomkit-providers", rev = "b2c875d7b1ac613fd5a35de3330d3f8d917ff0e5" }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
 thiserror = "2"
 uuid = { version = "1", features = ["v4"] }
