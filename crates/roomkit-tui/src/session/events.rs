@@ -369,7 +369,15 @@ impl Session {
         if self.is_current(conversation) && self.advertises(&command) {
             self.panel = None;
             self.form = None;
-            self.picker = Some(ChoicePicker::new(command, title, choices));
+            if let Some(picker) = self
+                .picker
+                .as_mut()
+                .filter(|p| p.refreshes(&command, &choices))
+            {
+                picker.refresh(&title, choices);
+            } else {
+                self.picker = Some(ChoicePicker::new(command, title, choices));
+            }
         }
     }
 

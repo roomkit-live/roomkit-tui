@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use roomkit_tui_protocol::{Choice, Command, RequestId, SearchSpec};
+use roomkit_tui_protocol::{Choice, Command, RequestId, SearchSpec, SettingRole};
 
 use crate::{editor::Editor, session::bounded};
 
@@ -48,9 +48,11 @@ pub(crate) fn bounded_choices(choices: Vec<Choice>) -> Vec<Choice> {
         .map(|mut choice| {
             choice.label = bounded(&choice.label, 256);
             choice.description = bounded(&choice.description, 512);
-            choice.setting = choice
-                .setting
-                .filter(|s| s.group.len() <= 128 && s.status.len() <= 128);
+            choice.setting = choice.setting.filter(|s| {
+                s.group.len() <= 128
+                    && s.status.len() <= 128
+                    && s.switch_action.as_ref().is_none_or(|v| v.len() <= 1024)
+            });
             choice.model_library = choice.model_library.filter(|entry| entry.fits());
             choice.provider_brand = choice.provider_brand.filter(|brand| brand.len() <= 64);
             if let Some(profile) = &mut choice.agent_profile {
@@ -88,6 +90,41 @@ impl ChoicePicker {
             pending: None,
             search: None,
         }
+    }
+
+    pub(crate) fn keeps_open(&self, argument: &str) -> bool {
+        self.choices.iter().any(|c| {
+            c.setting.as_ref().is_some_and(|s| {
+                s.switch_action.as_deref() == Some(argument)
+                    || (c.value == argument && s.role == SettingRole::Refresh)
+            })
+        })
+    }
+
+    /// Whether the host is replacing the entries of the open settings catalogue.
+    pub fn refreshes(&self, command: &str, choices: &[Choice]) -> bool {
+        let has_refresh = |cs: &[Choice]| {
+            cs.iter().any(|c| {
+                c.setting
+                    .as_ref()
+                    .is_some_and(|s| s.role == SettingRole::Refresh)
+            })
+        };
+        self.command == command
+            && !self.is_search()
+            && has_refresh(&self.choices)
+            && has_refresh(choices)
+    }
+
+    pub(crate) fn refresh(&mut self, title: &str, choices: Vec<Choice>) {
+        let selected = self.entries().get(self.selected).map(|c| c.value.clone());
+        self.title = bounded(title, 256);
+        self.choices = bounded_choices(choices);
+        let entries = self.entries();
+        self.selected = entries
+            .iter()
+            .position(|c| Some(&c.value) == selected.as_ref())
+            .unwrap_or_else(|| self.selected.min(entries.len().saturating_sub(1)));
     }
 
     /// A search answered by its host, which sends its opening query at once.

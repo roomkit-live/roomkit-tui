@@ -148,6 +148,8 @@ impl ModelLibraryEntry {
 pub enum SettingRole {
     /// An action above the scrolling contents.
     Toolbar,
+    /// Refresh this catalogue in place from a toolbar control.
+    Refresh,
     /// Return to the parent screen.
     Back,
     /// Removal or another destructive action.
@@ -171,6 +173,9 @@ pub struct SettingEntry {
     /// The current value when this row switches a setting on or off.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub checked: Option<bool>,
+    /// When present, the switch invokes this argument and the row opens its original choice.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub switch_action: Option<String>,
 }
 
 /// An application-owned choice: its display text is separate from its value.
@@ -233,6 +238,7 @@ impl Choice {
             role,
             status: status.into(),
             checked: None,
+            switch_action: None,
         }));
         self
     }
@@ -245,19 +251,31 @@ impl Choice {
             role: SettingRole::Row,
             status: if checked { "Enabled" } else { "Disabled" }.into(),
             checked: Some(checked),
+            switch_action: None,
         }));
+        self
+    }
+
+    /// Add a separate switch to a settings row that opens details.
+    #[must_use]
+    pub fn with_inline_switch(mut self, argument: impl Into<String>, checked: bool) -> Self {
+        if let Some(setting) = &mut self.setting {
+            setting.checked = Some(checked);
+            setting.switch_action = Some(argument.into());
+        }
         self
     }
 
     /// Whether the optional catalogue data fits the display field limits.
     pub fn profile_details_fit(&self) -> bool {
-        self.setting
-            .as_ref()
-            .is_none_or(|s| s.group.len() <= 128 && s.status.len() <= 128)
-            && self
-                .model_library
-                .as_deref()
-                .is_none_or(ModelLibraryEntry::fits)
+        self.setting.as_ref().is_none_or(|s| {
+            s.group.len() <= 128
+                && s.status.len() <= 128
+                && s.switch_action.as_ref().is_none_or(|v| v.len() <= 1024)
+        }) && self
+            .model_library
+            .as_deref()
+            .is_none_or(ModelLibraryEntry::fits)
             && self.provider_brand.as_ref().is_none_or(|s| s.len() <= 64)
             && self
                 .agent_profile

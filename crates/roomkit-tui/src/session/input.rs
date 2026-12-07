@@ -344,12 +344,13 @@ impl Session {
         {
             picker.searched(request.id, search, query);
         }
-        if let Command::Invoke { name, .. } = &request.command
+        if let Command::Invoke { name, arguments } = &request.command
             && let Some(picker) = self
                 .picker
                 .as_mut()
                 .filter(|picker| picker.command == *name)
             && picker.pending.is_none()
+            && !picker.keeps_open(arguments)
         {
             picker.pending = Some(request.id);
         }
