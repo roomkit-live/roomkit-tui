@@ -51,6 +51,8 @@ impl FormState {
         {
             return None;
         }
+        if spec.fields.iter().filter_map(|f|f.when_choice.as_ref()).any(|(key,value)|
+            !spec.fields.iter().any(|f|f.name==*key && f.when_choice.is_none() && matches!(&f.kind,FieldKind::Choice{choices} if choices.iter().any(|c|c.value==*value)))) {return None;}
         let editors = spec
             .fields
             .iter_mut()
@@ -69,13 +71,33 @@ impl FormState {
                 editor
             })
             .collect();
-        Some(Self {
+        let mut form = Self {
             spec,
             editors,
             selected: 0,
             description_scroll: 0,
             submitted: false,
-        })
+        };
+        let first = form.visible_indices().next()?;
+        form.selected = first;
+        Some(form)
+    }
+
+    pub(crate) fn visible_indices(&self) -> impl Iterator<Item = usize> + '_ {
+        (0..self.spec.fields.len()).filter(|&i| self.field_visible(i))
+    }
+
+    fn field_visible(&self, index: usize) -> bool {
+        self.spec.fields[index]
+            .when_choice
+            .as_ref()
+            .is_none_or(|(key, value)| {
+                self.spec
+                    .fields
+                    .iter()
+                    .zip(&self.editors)
+                    .any(|(field, edit)| field.name == *key && edit.text() == value)
+            })
     }
 
     pub(crate) fn insert(&mut self, text: &str) {
@@ -146,21 +168,26 @@ impl FormState {
     /// next field to move to. Not a field of several lines, where Enter is
     /// the key pressed for the next line.
     pub(crate) fn enter_saves(&self) -> bool {
-        self.editors.len() == 1 && self.spec.fields[0].kind != FieldKind::Multiline
+        self.visible_indices().count() == 1
+            && self.spec.fields[self.selected].kind != FieldKind::Multiline
     }
 
     /// Tab or Enter moves to the next field, Shift+Tab to the previous one;
     /// Alt+Enter is left to the field. Whether `key` moved.
     fn move_between_fields(&mut self, key: KeyEvent) -> bool {
-        let count = self.editors.len();
-        self.selected = match key.code {
-            KeyCode::BackTab => (self.selected + count - 1) % count,
-            KeyCode::Tab => (self.selected + 1) % count,
-            KeyCode::Enter if !key.modifiers.contains(KeyModifiers::ALT) => {
-                (self.selected + 1) % count
-            }
+        let backward = match key.code {
+            KeyCode::BackTab => true,
+            KeyCode::Tab => false,
+            KeyCode::Enter if !key.modifiers.contains(KeyModifiers::ALT) => false,
             _ => return false,
         };
+        let count = self.editors.len();
+        for _ in 0..count {
+            self.selected = (self.selected + if backward { count - 1 } else { 1 }) % count;
+            if self.field_visible(self.selected) {
+                break;
+            }
+        }
         true
     }
 
@@ -186,7 +213,7 @@ impl FormState {
 
     pub(crate) fn submission(&mut self) -> Result<Command, SessionError> {
         for (index, (field, editor)) in self.spec.fields.iter().zip(&self.editors).enumerate() {
-            if field.required && editor.text().trim().is_empty() {
+            if self.field_visible(index) && field.required && editor.text().trim().is_empty() {
                 self.selected = index;
                 return Err(SessionError::RequiredField(field.label.clone()));
             }
@@ -224,6 +251,37 @@ mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
     use roomkit_tui_protocol::{Choice, FormField};
+
+    #[test]
+    fn conditional_fields_follow_the_choice_for_navigation_and_validation() {
+        let mut form = FormState::new(FormSpec::new(
+            "edit",
+            "settings",
+            "Connection",
+            vec![
+                FormField::new("token", "Token", FieldKind::Text)
+                    .when_choice("auth", "bearer")
+                    .required(),
+                FormField::new(
+                    "auth",
+                    "Authentication",
+                    FieldKind::Choice {
+                        choices: vec![Choice::new("none", "None"), Choice::new("bearer", "Token")],
+                    },
+                ),
+            ],
+        ))
+        .unwrap();
+        assert_eq!(form.selected, 1);
+        assert!(form.enter_saves());
+        assert!(form.submission().is_ok());
+        form.key(KeyEvent::new(KeyCode::Right, KeyModifiers::NONE));
+        assert!(!form.enter_saves());
+        assert!(form.submission().is_err());
+        assert_eq!(form.selected, 0);
+        form.insert("value");
+        assert!(form.submission().is_ok());
+    }
 
     fn form() -> FormState {
         FormState::new(FormSpec::new(

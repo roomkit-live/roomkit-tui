@@ -26,12 +26,15 @@ pub(super) fn screen(view: &View<'_>, cols: usize, rows: usize) -> Frame {
     let notice = screen_notice(&session.notice, cols, rows.saturating_sub(12));
     let mut lines = heading(form, cols, rows + 1 - notice.len(), view.renderers);
     let field = &form.spec.fields[form.selected];
-    if form.spec.description.is_empty() || form.spec.fields.len() > 1 {
+    if form.spec.description.is_empty() || form.visible_indices().count() > 1 {
         lines.push(line(
             format!(
                 " Field {} / {} · Tab next · Shift+Tab previous",
-                form.selected + 1,
-                form.editors.len()
+                form.visible_indices()
+                    .take_while(|&i| i != form.selected)
+                    .count()
+                    + 1,
+                form.visible_indices().count()
             ),
             Tone::Muted,
         ));
@@ -58,7 +61,7 @@ fn heading(form: &FormState, cols: usize, rows: usize, renderers: &Renderers) ->
         return lines;
     }
     let body = description(form, cols.saturating_sub(2), renderers);
-    let extra = usize::from(form.spec.fields.len() > 1);
+    let extra = usize::from(form.visible_indices().count() > 1);
     let height = rows.saturating_sub(10 + extra).max(1);
     let start = form
         .description_scroll
@@ -93,8 +96,16 @@ fn description(form: &FormState, width: usize, renderers: &Renderers) -> Vec<Lin
 
 /// The visible window of fields, keeping the selected one in view.
 fn fields(form: &FormState, count: usize) -> Vec<Line> {
-    let start = form.selected.saturating_sub(count - 1);
-    let fields = form.spec.fields.iter().enumerate().skip(start).take(count);
+    let start = form
+        .visible_indices()
+        .take_while(|&i| i != form.selected)
+        .count()
+        .saturating_sub(count - 1);
+    let fields = form
+        .visible_indices()
+        .skip(start)
+        .take(count)
+        .map(|i| (i, &form.spec.fields[i]));
     fields
         .map(|(index, field)| {
             let value = match &field.kind {

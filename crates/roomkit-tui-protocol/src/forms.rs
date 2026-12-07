@@ -95,6 +95,9 @@ pub struct FormField {
     pub help: String,
     /// Initial non-secret value. Ignored for secret fields.
     pub value: String,
+    /// Show this field when the named choice has the given value. Hidden fields retain their drafts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub when_choice: Option<(String, String)>,
     /// Whether the view requires a nonempty value before submission.
     pub required: bool,
     /// Presentation and input behavior.
@@ -110,6 +113,7 @@ impl FormField {
             help: String::new(),
             value: String::new(),
             required: false,
+            when_choice: None,
             kind,
         }
     }
@@ -125,6 +129,13 @@ impl FormField {
     #[must_use]
     pub fn with_value(mut self, value: impl Into<String>) -> Self {
         self.value = value.into();
+        self
+    }
+
+    /// Show the input only while an unconditional choice field has this value.
+    #[must_use]
+    pub fn when_choice(mut self, name: impl Into<String>, value: impl Into<String>) -> Self {
+        self.when_choice = Some((name.into(), value.into()));
         self
     }
 
