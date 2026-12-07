@@ -168,6 +168,9 @@ pub struct SettingEntry {
     pub role: SettingRole,
     /// Optional state such as Enabled or Disconnected.
     pub status: String,
+    /// The current value when this row switches a setting on or off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub checked: Option<bool>,
 }
 
 /// An application-owned choice: its display text is separate from its value.
@@ -229,6 +232,19 @@ impl Choice {
             group: group.into(),
             role,
             status: status.into(),
+            checked: None,
+        }));
+        self
+    }
+
+    /// Present an on/off choice while keeping its original command argument.
+    #[must_use]
+    pub fn with_setting_switch(mut self, group: impl Into<String>, checked: bool) -> Self {
+        self.setting = Some(Box::new(SettingEntry {
+            group: group.into(),
+            role: SettingRole::Row,
+            status: if checked { "Enabled" } else { "Disabled" }.into(),
+            checked: Some(checked),
         }));
         self
     }
