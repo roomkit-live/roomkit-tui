@@ -6,6 +6,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- An empty model response shows “No final answer” even when the model's tool call was rejected before execution.
+
 - Hosts can group settings actions, label their state and supply structured sections for diagnostic and configuration panels.
 
 - Hosts can describe model library sources and listings. Desktop frontends can reuse the terminal’s spoken-turn grouping.

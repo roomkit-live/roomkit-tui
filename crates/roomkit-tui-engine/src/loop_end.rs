@@ -63,9 +63,7 @@ impl LoopEnd {
             "empty_response" => (
                 RunOutcome::Failed,
                 Some(NoFinalAnswer),
-                Some(
-                    "The model returned no final answer after using tools. Send a message to continue.",
-                ),
+                Some("The model returned no final answer. Send a message to continue."),
             ),
             _ => (
                 RunOutcome::Failed,

@@ -47,7 +47,7 @@ impl RunStopReason {
         match self {
             Self::TokenLimit => "Response token limit reached",
             Self::ToolRoundLimit => "Tool round limit reached",
-            Self::NoFinalAnswer => "No final answer after tool use",
+            Self::NoFinalAnswer => "No final answer",
             Self::Unknown => "Response stopped",
         }
     }

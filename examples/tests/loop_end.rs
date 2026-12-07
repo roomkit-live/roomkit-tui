@@ -126,11 +126,7 @@ async fn a_tool_only_stop_shows_its_reason_and_allows_continuation() {
             calling(""),
             "Tool round limit reached",
         ),
-        (
-            "",
-            ScriptedRound::answering(""),
-            "no final answer after using tools",
-        ),
+        ("", ScriptedRound::answering(""), "no final answer"),
         (
             "",
             ScriptedRound::answering("").with_finish_reason(FinishReason::Length),
@@ -143,6 +139,38 @@ async fn a_tool_only_stop_shows_its_reason_and_allows_continuation() {
         ),
     ] {
         check_stop(text, final_round, expected, false).await;
+    }
+}
+
+#[tokio::test]
+async fn an_unusable_call_before_any_tool_runs_does_not_report_tool_use() {
+    for buffered in [false, true] {
+        let rejected =
+            ScriptedRound::answering("").with_finish_reason(FinishReason::UnexpectedCall);
+        let (kit, channel, config) = room(vec![rejected], buffered).await;
+        let (client, host) = connection(NonZeroUsize::new(128).unwrap());
+        let task = tokio::spawn(LocalSession::new(kit.clone(), channel, config).run(host));
+        let mut session = Session::default();
+        session.apply(next(&client).await);
+        let events = submit(&client, &mut session, 1).await;
+        assert_eq!(
+            session.run_stop_reason(),
+            Some(RunStopReason::NoFinalAnswer)
+        );
+        assert_eq!(
+            session.notice(),
+            "The model returned no final answer. Send a message to continue."
+        );
+        assert!(!events.iter().any(|e| matches!(
+            e,
+            Event::Item {
+                item: Item::Tool { .. },
+                ..
+            }
+        )));
+        drop(client);
+        task.await.unwrap().unwrap();
+        kit.close().await.unwrap();
     }
 }
 
@@ -206,7 +234,7 @@ fn assert_stopped(session: &Session, events: &[Event], expected: &str) {
     let reason = match expected {
         "Tool round limit reached" => RunStopReason::ToolRoundLimit,
         "output or context limit" => RunStopReason::TokenLimit,
-        "no final answer after using tools" => RunStopReason::NoFinalAnswer,
+        "no final answer" => RunStopReason::NoFinalAnswer,
         _ => panic!("unexpected test case {expected}"),
     };
     assert_eq!(session.run_stop_reason(), Some(reason));
