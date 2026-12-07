@@ -18,8 +18,8 @@ roomkit-core = { version = "0.3.0", git = "https://github.com/roomkit-live/roomk
 roomkit-ai = { version = "0.3.0", git = "https://github.com/roomkit-live/roomkit-rs", rev = "02338fd2c2fd0113be44c52ebc1d985e360087e1" }
 # The examples' model provider and the engine's SQLite store, at a revision
 # built on the same engine revision.
-roomkit-providers-openai = { version = "0.1.0-alpha.1", git = "https://github.com/roomkit-live/roomkit-providers", rev = "799823b6166345fbf4da50d4767783fde3deea2f" }
-roomkit-providers-sqlite = { version = "0.1.0-alpha.1", git = "https://github.com/roomkit-live/roomkit-providers", rev = "799823b6166345fbf4da50d4767783fde3deea2f" }
+roomkit-providers-openai = { version = "0.1.0-alpha.1", git = "https://github.com/roomkit-live/roomkit-providers", rev = "2ab013e245beba48cbce6d86e9ddcf1d7eaeb656" }
+roomkit-providers-sqlite = { version = "0.1.0-alpha.1", git = "https://github.com/roomkit-live/roomkit-providers", rev = "2ab013e245beba48cbce6d86e9ddcf1d7eaeb656" }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
 thiserror = "2"
 uuid = { version = "1", features = ["v4"] }
