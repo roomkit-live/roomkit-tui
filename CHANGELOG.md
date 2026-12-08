@@ -6,6 +6,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- The engine adapter offers an optional room-scoped PNG attachment store and image resolver for desktop and terminal hosts.
+
+
 - Engine hosts can share conversation history, draft reuse and titles. A manual rename takes priority over a pending model suggestion.
 
 - An empty model response shows “No final answer” even when the model's tool call was rejected before execution.

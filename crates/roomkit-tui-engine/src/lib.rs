@@ -8,6 +8,8 @@
 mod activity;
 mod approval_history;
 mod approvals;
+#[cfg(feature = "attachments")]
+pub mod attachments;
 mod cancellation;
 mod channel;
 pub mod conversations;

@@ -270,3 +270,5 @@ validate its own issued form token and return errors safe for the terminal.
 `SessionConfig::submission_error` disables ordinary messages during application
 setup without disabling configuration commands. `actor_names` supplies display
 names while stable engine channel identities continue to own history.
+
+Enable the `attachments` feature to share `attachments::ImageAttachments` between the host’s `prepare_images` handler and the AI channel’s image resolver. The store validates PNG batches, stores opaque room-scoped references, and can remove a room’s attachments.

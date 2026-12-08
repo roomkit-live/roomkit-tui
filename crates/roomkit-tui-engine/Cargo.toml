@@ -14,7 +14,16 @@ keywords = ["roomkit", "ai", "agent", "chat", "llm"]
 categories = ["command-line-interface", "api-bindings"]
 include = ["src/**", "Cargo.toml", "README.md", "LICENSE"]
 
+[features]
+attachments = ["dep:base64", "dep:png", "dep:tempfile", "dep:rustix"]
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["fs"], optional = true }
+
 [dependencies]
+base64 = { workspace = true, optional = true }
+png = { workspace = true, optional = true }
+tempfile = { version = "3", optional = true }
 roomkit.workspace = true
 roomkit-core.workspace = true
 roomkit-tui-protocol.workspace = true
