@@ -3,6 +3,12 @@
 Local adapter for an application-owned RoomKit engine. It depends on the generic
 client protocol and in-process transport, and has no terminal dependency.
 
+The `conversations` module supplies a scoped history catalogue, stable destinations
+for retried New requests, lookup for resume, and durable manual or generated
+titles. The host owns room creation, access, media activity, provider selection
+and title instructions. Share one `ConversationTitles` per store among its
+process-owned rooms, and await its `close` before shutting down the kit.
+
 Hosts may install `SessionLifecycle` through `LocalSession::with_lifecycle`.
 Admission runs before input enters history; preparation can be interrupted.
 `started`/`finished` surround the entire logical request, not each model or tool

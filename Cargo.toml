@@ -22,6 +22,8 @@ roomkit-providers-openai = { version = "0.1.0-alpha.1", git = "https://github.co
 roomkit-providers-sqlite = { version = "0.1.0-alpha.1", git = "https://github.com/roomkit-live/roomkit-providers", rev = "2ab013e245beba48cbce6d86e9ddcf1d7eaeb656" }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
 thiserror = "2"
+sha2 = { version = "0.11", default-features = false }
+tokio-util = { version = "0.7", features = ["rt"] }
 uuid = { version = "1", features = ["v4"] }
 roomkit-tui-protocol = { path = "crates/roomkit-tui-protocol", version = "0.3.1" }
 roomkit-tui = { path = "crates/roomkit-tui", version = "0.3.1" }

@@ -10,6 +10,7 @@ mod approval_history;
 mod approvals;
 mod cancellation;
 mod channel;
+pub mod conversations;
 mod cost;
 mod diagnostics;
 mod execution;

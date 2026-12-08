@@ -6,6 +6,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Engine hosts can share conversation history, draft reuse and titles. A manual rename takes priority over a pending model suggestion.
+
 - An empty model response shows “No final answer” even when the model's tool call was rejected before execution.
 
 - Hosts can group settings actions, label their state and supply structured sections for diagnostic and configuration panels.
