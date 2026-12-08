@@ -14,6 +14,13 @@ use tokio_util::{sync::CancellationToken, task::TaskTracker};
 
 type Suggestion = Pin<Box<dyn Future<Output = Result<Option<String>, TitleError>> + Send>>;
 
+type OnError = Box<dyn FnOnce(&RoomId, TitleError) + Send>;
+
+struct Proposal {
+    suggestion: Suggestion,
+    on_error: OnError,
+}
+
 /// Read a conversation's display title from the host's private-state key. An
 /// invalid historical title has the same display fallback as an unnamed room.
 pub async fn read_title<S: ConversationStore>(
@@ -33,7 +40,7 @@ pub struct ConversationTitles<S: ConversationStore> {
     timeout: Duration,
     changes: watch::Sender<()>,
     known: Mutex<HashMap<RoomId, String>>,
-    queued: Mutex<HashMap<RoomId, Option<Suggestion>>>,
+    queued: Mutex<HashMap<RoomId, Option<Proposal>>>,
     write: tokio::sync::Mutex<()>,
     stop: CancellationToken,
     tasks: TaskTracker,
@@ -131,14 +138,17 @@ impl<S: ConversationStore> ConversationTitles<S> {
         self: &Arc<Self>,
         room: RoomId,
         suggestion: impl Future<Output = Result<Option<String>, TitleError>> + Send + 'static,
-        on_error: impl Fn(&RoomId, TitleError) + Send + 'static,
+        on_error: impl FnOnce(&RoomId, TitleError) + Send + 'static,
     ) {
         use std::collections::hash_map::Entry;
         let mut queue = lock(&self.queued);
         if self.stop.is_cancelled() {
             return;
         }
-        let mut next: Suggestion = Box::pin(suggestion);
+        let mut next = Proposal {
+            suggestion: Box::pin(suggestion),
+            on_error: Box::new(on_error),
+        };
         match queue.entry(room.clone()) {
             Entry::Occupied(mut pending) => {
                 pending.insert(Some(next));
@@ -151,8 +161,8 @@ impl<S: ConversationStore> ConversationTitles<S> {
         let this = Arc::clone(self);
         self.tasks.spawn(async move {
             loop {
-                if let Err(error) = this.apply(&room, next).await {
-                    on_error(&room, error);
+                if let Err(error) = this.apply(&room, next.suggestion).await {
+                    (next.on_error)(&room, error);
                 }
                 let mut queue = lock(&this.queued);
                 match queue.get_mut(&room).and_then(Option::take) {

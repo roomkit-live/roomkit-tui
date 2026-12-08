@@ -91,20 +91,21 @@ async fn readable_context<S: ConversationStore>(
     }) {
         return Ok(None);
     }
-    let rows = kit
-        .get_timeline(
-            &room.id,
-            GetTimelineOptions {
-                limit,
-                organization_id: organization,
-                ..Default::default()
-            },
-        )
-        .await?;
     let mut context = RoomContext::new(room);
     context.bindings = bindings;
-    context.recent_events = rows;
-    context.recent_events = roomkit::visible_events(&context, channel);
+    if limit > 0 {
+        context.recent_events = kit
+            .get_timeline(
+                &context.room.id,
+                GetTimelineOptions {
+                    limit,
+                    organization_id: organization,
+                    ..Default::default()
+                },
+            )
+            .await?;
+        context.recent_events = roomkit::visible_events(&context, channel);
+    }
     Ok(Some(context))
 }
 
