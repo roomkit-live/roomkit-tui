@@ -129,6 +129,10 @@ pub(crate) fn item(row: &RoomEvent) -> Option<Item> {
             actor(row),
             roomkit_core::rules::transcoding::text_of(&row.content),
         );
+        #[cfg(feature = "attachments")]
+        {
+            message.images = crate::attachments::project_images(&row.content);
+        }
         message.position = Some(roomkit_tui_protocol::RowPosition::stored(
             row.index,
             follows_index(row),

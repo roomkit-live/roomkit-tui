@@ -39,7 +39,7 @@ pub use ids::{
     ActorId, CallId, ConversationId, MessageId, OperationId, PermissionId, QuestionId, RequestId,
     RunId,
 };
-pub use images::{ImageMessage, ImageUpload};
+pub use images::{ImageMessage, ImageReference, ImageUpload, MessageImages};
 pub use limits::{MAX_IMAGE_BYTES, MAX_IMAGE_PIXELS, MAX_IMAGES};
 pub use measures::{ContextUsage, ConversationCost, ModelInfo, TokenUsage};
 pub use panels::{BackgroundStatus, PanelDetail, PanelSection, PanelSpec};

@@ -1,15 +1,23 @@
 //! Bounded in-process connections shared by terminal clients and application adapters.
 
+use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, SyncSender, TryRecvError, TrySendError};
 use std::time::Duration;
 
 use roomkit_tui_protocol::{Event, Request};
+
+/// A local host capability for reading a stored attachment off the UI thread.
+pub trait ImageReader: std::fmt::Debug + Send + Sync {
+    /// Read a verified PNG visible in this conversation.
+    fn read(&self, conversation: &str, reference: &str) -> Option<Vec<u8>>;
+}
 
 /// The terminal's side of a bounded, ordered connection.
 #[derive(Debug)]
 pub struct Client {
     requests: SyncSender<Request>,
     events: Receiver<Box<Event>>,
+    image_reader: Option<Arc<dyn ImageReader>>,
 }
 
 /// The application's side. A disconnected client never implicitly stops a kit.
@@ -39,6 +47,7 @@ pub fn connection(capacity: std::num::NonZeroUsize) -> (Client, Host) {
         Client {
             requests: request_tx,
             events: event_rx,
+            image_reader: None,
         },
         Host {
             requests: HostRequests(request_rx),
@@ -48,6 +57,17 @@ pub fn connection(capacity: std::num::NonZeroUsize) -> (Client, Host) {
 }
 
 impl Client {
+    /// Supply the host's local attachment reader to a desktop client.
+    pub fn with_image_reader(mut self, reader: Arc<dyn ImageReader>) -> Self {
+        self.image_reader = Some(reader);
+        self
+    }
+
+    /// The local reader, if the host has attached one.
+    pub fn image_reader(&self) -> Option<Arc<dyn ImageReader>> {
+        self.image_reader.clone()
+    }
+
     /// Submit without blocking, retaining ownership on overload or disconnect.
     pub fn try_send(&self, request: Request) -> Result<(), TrySendError<Request>> {
         self.requests.try_send(request)

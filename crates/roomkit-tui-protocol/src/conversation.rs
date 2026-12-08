@@ -70,8 +70,11 @@ pub struct Message {
     /// Position supplied by a host with indexed conversation history.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub position: Option<RowPosition>,
-    /// Message body; terminals must treat control characters as untrusted.
+    /// Message body, including plain-text alternatives for media.
     pub text: String,
+    /// Optional image group for clients with a local attachment reader.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub images: Option<crate::MessageImages>,
 }
 
 impl Message {
@@ -86,6 +89,7 @@ impl Message {
             actor: actor.into(),
             position: None,
             text: text.into(),
+            images: None,
         }
     }
 }

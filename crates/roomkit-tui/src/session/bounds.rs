@@ -66,7 +66,17 @@ pub(super) fn bound_item(item: &mut Item, limit: usize) {
                 bound_in_place(summary, MAX_PERMISSION_SUMMARY_BYTES);
             }
         }
-        Item::Message(message) => bound_in_place(&mut message.text, limit),
+        Item::Message(message) => {
+            if message.text.len() > limit
+                || message
+                    .images
+                    .as_ref()
+                    .is_some_and(|images| !images.fits(&message.text))
+            {
+                message.images = None;
+            }
+            bound_in_place(&mut message.text, limit);
+        }
         Item::Tool { call, .. } => bound_tool(call, limit),
         Item::Thinking(block) => bound_end_in_place(&mut block.text, limit),
         _ => {}

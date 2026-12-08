@@ -38,7 +38,7 @@ pub use observation::{OperationObservation, RunObservation, SessionObservation, 
 pub use panel::PanelState;
 pub use picker::{ChoicePicker, SEARCH_DEBOUNCE};
 pub use question::QuestionCard;
-pub use roomkit_tui_transport::{Client, Host, connection};
+pub use roomkit_tui_transport::{Client, Host, ImageReader, connection};
 pub use session::{
     APPROVAL_ARMING_DELAY, Focus, Limits, Session, SessionError, Steering, ThoughtState,
 };

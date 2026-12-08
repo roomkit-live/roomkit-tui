@@ -61,3 +61,36 @@ impl ImageMessage {
         }
     }
 }
+
+/// A stored image clients may resolve in the message's conversation.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ImageReference {
+    /// Opaque room-scoped storage reference.
+    pub reference: String,
+    /// Display name, also used as the accessible alternative to the image.
+    pub name: String,
+}
+
+/// A group of images following the user's optional text in a rendered message.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MessageImages {
+    /// End of the user text in UTF-8 bytes, ahead of the plain-text media descriptions.
+    pub text_end: usize,
+    /// Attachments in the order in which the user sent them.
+    pub files: Vec<ImageReference>,
+}
+
+impl MessageImages {
+    /// Whether the supplied references and text boundary can be displayed.
+    pub fn fits(&self, text: &str) -> bool {
+        text.is_char_boundary(self.text_end)
+            && (1..=crate::MAX_IMAGES).contains(&self.files.len())
+            && self.files.iter().all(|f| {
+                !f.reference.is_empty()
+                    && f.reference.len() <= crate::limits::MAX_LABEL_BYTES
+                    && !f.name.is_empty()
+                    && f.name.len() <= crate::limits::MAX_IMAGE_NAME_BYTES
+                    && !f.name.chars().any(char::is_control)
+            })
+    }
+}

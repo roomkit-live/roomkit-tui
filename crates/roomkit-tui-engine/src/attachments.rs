@@ -6,7 +6,9 @@ use base64::{Engine as _, engine::general_purpose::STANDARD};
 use roomkit::model::{CompositeContent, EventContent, MediaContent, RoomId, TextContent};
 use roomkit_ai::ImageResolver;
 use roomkit_core::rules::transcript::Image;
-use roomkit_tui_protocol::{ImageUpload, MAX_IMAGE_BYTES, MAX_IMAGE_PIXELS, MAX_IMAGES};
+use roomkit_tui_protocol::{
+    ImageReference, ImageUpload, MAX_IMAGE_BYTES, MAX_IMAGE_PIXELS, MAX_IMAGES, MessageImages,
+};
 use std::{
     future::Future,
     io::{Cursor, Write},
@@ -101,25 +103,27 @@ impl ImageAttachments {
             .map(EventContent::Composite)
             .map_err(|_| "Cannot compose image message".into())
     }
-    fn load(&self, image: &Image, room: &RoomId) -> Option<Image> {
-        let hash = image.url().strip_prefix("attachment://")?;
-        if hash.len() != 64
-            || !hash
-                .bytes()
-                .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
-        {
-            return None;
-        }
+    /// Read a verified PNG from its owning room. Call this from a blocking I/O worker.
+    pub fn read_png(&self, room: &RoomId, reference: &str) -> Option<Vec<u8>> {
+        let hash = attachment_digest(reference)?;
         let bytes = files::read(&self.root, &self.directory(room), hash)?;
-        if digest(&bytes) != hash {
-            return None;
-        }
+        (digest(&bytes) == hash).then_some(bytes)
+    }
+
+    fn load(&self, image: &Image, room: &RoomId) -> Option<Image> {
+        let bytes = self.read_png(room, image.url())?;
         Image::new(
             &format!("data:image/png;base64,{}", STANDARD.encode(bytes)),
             "image/png",
         )
     }
 }
+impl roomkit_tui_transport::ImageReader for ImageAttachments {
+    fn read(&self, conversation: &str, reference: &str) -> Option<Vec<u8>> {
+        self.read_png(&RoomId::new(conversation).ok()?, reference)
+    }
+}
+
 impl ImageResolver for ImageAttachments {
     fn resolve<'a>(
         &'a self,
@@ -139,6 +143,48 @@ impl ImageResolver for ImageAttachments {
         })
     }
 }
+fn attachment_digest(reference: &str) -> Option<&str> {
+    let hash = reference.strip_prefix("attachment://")?;
+    (hash.len() == 64
+        && hash
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()))
+    .then_some(hash)
+}
+
+/// Recognize the stored attachment layout, including events saved before thumbnail support.
+pub(crate) fn project_images(content: &EventContent) -> Option<MessageImages> {
+    let parts = match content {
+        EventContent::Composite(group) => group.parts(),
+        EventContent::Media(_) => std::slice::from_ref(content),
+        _ => return None,
+    };
+    let (text_end, parts) = match parts.split_first()? {
+        (EventContent::Text(text), rest) => (text.body.len(), rest),
+        _ => (0, parts),
+    };
+    if !(1..=MAX_IMAGES).contains(&parts.len()) {
+        return None;
+    }
+    let files = parts
+        .iter()
+        .map(|part| {
+            let EventContent::Media(media) = part else {
+                return None;
+            };
+            if media.mime_type != "image/png" {
+                return None;
+            }
+            attachment_digest(&media.url)?;
+            Some(ImageReference {
+                reference: media.url.clone(),
+                name: media.filename.clone().unwrap_or_else(|| "Image".into()),
+            })
+        })
+        .collect::<Option<_>>()?;
+    Some(MessageImages { text_end, files })
+}
+
 fn private_directory(path: &Path) -> std::io::Result<()> {
     let mut builder = std::fs::DirBuilder::new();
     #[cfg(unix)]

@@ -8,6 +8,23 @@ fn private_attachments_are_validated_and_scoped_to_their_room() -> TestResult<()
     let room = RoomId::new("session-one")?;
     let image = fixture()?;
     let content = store.save(&room, "What is this?", std::slice::from_ref(&image))?;
+    let projected = project_images(&content).ok_or("Missing attachment in transcript")?;
+    assert_eq!(projected.text_end, "What is this?".len());
+    assert_eq!(projected.files.len(), 1);
+    assert_eq!(projected.files[0].name, image.name);
+    assert_eq!(
+        store.read_png(&room, &projected.files[0].reference),
+        Some(STANDARD.decode(&image.data)?)
+    );
+    assert!(
+        store
+            .read_png(&RoomId::new("another")?, &projected.files[0].reference)
+            .is_none()
+    );
+    assert!(project_images(&TextContent::new("[Media: Image 1]").into()).is_none());
+    let only = store.save(&room, "", &[image.clone(), image.clone()])?;
+    let images = project_images(&only).ok_or("Missing image-only group")?;
+    assert_eq!((images.text_end, images.files.len()), (0, 2));
     let EventContent::Composite(composite) = content else {
         return Err("Expected composite".into());
     };
