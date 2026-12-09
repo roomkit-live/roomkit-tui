@@ -13,13 +13,13 @@ repository = "https://github.com/roomkit-live/roomkit-tui"
 roomkit-tui-transport = { path = "crates/roomkit-tui-transport", version = "0.3.1" }
 roomkit-tui-engine = { path = "crates/roomkit-tui-engine", version = "0.3.1" }
 # One validated main commit for all engine crates; never depend on a sibling checkout.
-roomkit = { version = "0.3.0", git = "https://github.com/roomkit-live/roomkit-rs", rev = "02338fd2c2fd0113be44c52ebc1d985e360087e1" }
-roomkit-core = { version = "0.3.0", git = "https://github.com/roomkit-live/roomkit-rs", rev = "02338fd2c2fd0113be44c52ebc1d985e360087e1" }
-roomkit-ai = { version = "0.3.0", git = "https://github.com/roomkit-live/roomkit-rs", rev = "02338fd2c2fd0113be44c52ebc1d985e360087e1" }
+roomkit = { version = "0.3.0", git = "https://github.com/roomkit-live/roomkit-rs", rev = "affe9700f579ba903021feb453cd854941fd92c4" }
+roomkit-core = { version = "0.3.0", git = "https://github.com/roomkit-live/roomkit-rs", rev = "affe9700f579ba903021feb453cd854941fd92c4" }
+roomkit-ai = { version = "0.3.0", git = "https://github.com/roomkit-live/roomkit-rs", rev = "affe9700f579ba903021feb453cd854941fd92c4" }
 # The examples' model provider and the engine's SQLite store, at a revision
 # built on the same engine revision.
-roomkit-providers-openai = { version = "0.1.0-alpha.1", git = "https://github.com/roomkit-live/roomkit-providers", rev = "2ab013e245beba48cbce6d86e9ddcf1d7eaeb656" }
-roomkit-providers-sqlite = { version = "0.1.0-alpha.1", git = "https://github.com/roomkit-live/roomkit-providers", rev = "2ab013e245beba48cbce6d86e9ddcf1d7eaeb656" }
+roomkit-providers-openai = { version = "0.1.0-alpha.1", git = "https://github.com/roomkit-live/roomkit-providers", rev = "6d9ab3707bf62cf7b888173b7a80bdaac171f1a8" }
+roomkit-providers-sqlite = { version = "0.1.0-alpha.1", git = "https://github.com/roomkit-live/roomkit-providers", rev = "6d9ab3707bf62cf7b888173b7a80bdaac171f1a8" }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
 thiserror = "2"
 sha2 = { version = "0.11", default-features = false }
