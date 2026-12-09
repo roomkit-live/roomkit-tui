@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use roomkit::ToolCallEvent;
 use roomkit::model::{ChannelId, RoomEvent, RoomId};
-use roomkit_tui_protocol::{Decision, Event, Item, RunId};
+use roomkit_tui_protocol::{Decision, Event, Item, Message, RunId};
 use tokio::sync::broadcast;
 
 use crate::activity::{Active, Activity, Held, Stopping, Streams, Work};
@@ -249,6 +249,19 @@ impl ConversationChannel {
     /// decisions are stored. Call this before closing the engine.
     pub async fn idle(&self) {
         self.activity.idle().await;
+    }
+
+    /// Show the current text of a host-owned message in attached views of this room.
+    /// Further publications with the same author and message ID update that row.
+    /// The host supplies the stored position after committing the final text.
+    pub fn present_message(&self, room: &RoomId, message: Message) {
+        self.publish(
+            room.as_str(),
+            Event::Item {
+                conversation: room.as_str().into(),
+                item: Item::Message(message),
+            },
+        );
     }
 
     pub(crate) fn streams(&self) -> bool {
