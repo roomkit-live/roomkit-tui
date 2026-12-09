@@ -37,6 +37,12 @@ const KNOWN: Known = &[
         "The selected local model needs installed weights. Open /models to download it or choose an installed model, then resend your message.",
     ),
     (
+        // Uzu's Vulkan backend, when the GPU has no room left for a buffer.
+        &["does not fit in memory"],
+        "local_model_memory",
+        "The local model does not fit in the GPU memory. Lower the agent's context capacity, close other applications that use the GPU, or choose a smaller model, then resend your message.",
+    ),
+    (
         &["model returned no visible answer"],
         "provider_empty_response",
         "The model returned no visible answer. Retry, or adjust the output limit and reasoning effort.",

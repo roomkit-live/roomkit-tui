@@ -6,6 +6,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- A local model that does not fit in the GPU memory is named as such, with what frees memory, instead of a generic engine failure.
+
 - Hosts can word the failures shown to a person, for instance in another language, with `ConversationChannel::with_failure_wording`. Each failure has a stable code.
 
 - The engine adapter offers an optional room-scoped PNG attachment store and image resolver for desktop and terminal hosts.

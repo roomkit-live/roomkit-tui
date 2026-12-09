@@ -361,3 +361,13 @@ fn missing_local_weights_lead_to_the_library_without_echoing_model_names() {
         assert!(!failure.summary.contains("private-name"));
     }
 }
+
+#[test]
+fn a_local_model_past_the_gpu_memory_says_what_frees_it() {
+    let cause = "uzu: Backend error: Decoder error: Transformer error: Layer 31 error: MLP error: \
+                 Dense MLP error: Linear error: Backend error: a buffer of 50331648 bytes does not fit in memory";
+    let failure = super::Diagnostic::classify(cause);
+    assert_eq!(failure.code, "local_model_memory");
+    assert!(failure.summary.contains("context capacity"));
+    assert!(!failure.summary.contains("50331648"));
+}
