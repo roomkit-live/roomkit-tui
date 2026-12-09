@@ -130,15 +130,17 @@ impl<S: ConversationStore> Turn<S> {
         let outcome = match tokio::spawn(self.execute(content)).await {
             Ok(outcome) => outcome,
             Err(_) => {
-                let text =
-                    "The application failed while handling this message; inspect host diagnostics";
+                let text = channel.worded("application_failed", || {
+                    "The application failed while handling this message; inspect host diagnostics"
+                        .into()
+                });
                 let conversation = room.as_str().into();
                 channel.publish(
                     &room,
                     Event::Notice {
                         error: true,
                         conversation,
-                        text: text.into(),
+                        text,
                     },
                 );
                 RunOutcome::Failed
@@ -208,7 +210,7 @@ impl<S: ConversationStore> Turn<S> {
         };
         match self.kit.process_inbound(message, options).await {
             Ok(admitted) => self.settle(admitted).await,
-            Err(error) => Verdict::refused(&error),
+            Err(error) => Verdict::refused(channel, &error),
         }
     }
 

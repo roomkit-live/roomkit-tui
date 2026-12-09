@@ -54,6 +54,7 @@ pub struct ConversationChannel {
     /// The runs, by room, whose stream told why they failed, so that the
     /// turn that delivered one does not tell it again.
     failures_told: Arc<Mutex<VecDeque<(String, RunId)>>>,
+    wording: Option<fn(&str) -> Option<String>>,
 }
 
 /// The answer turn of a room being delivered; dropping it forgets who asked.
@@ -115,8 +116,44 @@ impl ConversationChannel {
             own_turns: OwnTurns::default(),
             answers: Arc::default(),
             failures_told: Arc::default(),
+            wording: None,
             questions: Questions::default(),
         }
+    }
+
+    /// Tell the views why a turn failed in the application's own words, such
+    /// as another language. `wording` receives a stable code and returns the
+    /// whole notice, without the provider's words; `None` keeps the built-in
+    /// English one. Set it before registering the channel. The codes are those of [`crate::Diagnostic`], and:
+    ///
+    /// - `message_blocked`: a hook or the room's state refused the message;
+    /// - `execution_cancelled`: something other than the person cut the turn;
+    /// - `application_failed`: the host's own callback panicked;
+    /// - `tool_round_limit`, `token_limit`, `no_final_answer`: the model
+    ///   stopped before its answer was complete;
+    /// - `execution_incomplete`: the turn failed after partial work.
+    #[must_use]
+    pub fn with_failure_wording(mut self, wording: fn(&str) -> Option<String>) -> Self {
+        self.wording = Some(wording);
+        self
+    }
+
+    /// The host's words for `code`, else `built_in`.
+    pub(crate) fn worded(&self, code: &str, built_in: impl FnOnce() -> String) -> String {
+        self.wording
+            .and_then(|wording| wording(code))
+            .unwrap_or_else(built_in)
+    }
+
+    /// What the views are told of an engine or provider error.
+    pub(crate) fn explained(
+        &self,
+        diagnostic: &crate::Diagnostic,
+        error: &roomkit::model::ErrorRecord,
+    ) -> String {
+        self.worded(diagnostic.code, || {
+            crate::diagnostics::told(diagnostic, error)
+        })
     }
 
     /// Show the views of `room` the questions of `request`, which `agent`

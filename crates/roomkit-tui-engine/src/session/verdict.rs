@@ -8,10 +8,16 @@ use roomkit_tui_protocol::{Event, RunId, RunOutcome};
 use crate::cancellation::{self, Receiver};
 use crate::{ConversationChannel, TurnOutcome};
 
-/// What the views are told of a message the engine refused.
-const BLOCKED: &str = "The engine blocked this message. Check the room state and host policy.";
+/// What the views are told of a message the engine refused, and its code.
+const BLOCKED: (&str, &str) = (
+    "message_blocked",
+    "The engine blocked this message. Check the room state and host policy.",
+);
 /// What the views are told of a delivery cut by anything but the person.
-const CANCELLED: &str = "Execution cancelled. Completed tool actions are retained.";
+const CANCELLED: (&str, &str) = (
+    "execution_cancelled",
+    "Execution cancelled. Completed tool actions are retained.",
+);
 
 /// A message's delivery, waited until its end.
 #[derive(Debug, Default)]
@@ -77,7 +83,7 @@ pub(super) fn explained(
         let run = run.clone();
         channel.publish(room, Event::ContextExceeded { conversation, run });
     }
-    crate::diagnostics::told(&diagnostic, error)
+    channel.explained(&diagnostic, error)
 }
 
 /// How one message's turn ended.
@@ -87,6 +93,8 @@ pub(super) struct Verdict {
     pub ending: Option<crate::loop_end::LoopEnd>,
     /// Why it failed, as the views are told.
     failure: Option<String>,
+    /// The code of a failure the host has not worded yet.
+    code: Option<&'static str>,
     /// The engine refused the message.
     blocked: bool,
     /// The run's stream already told the views why it failed.
@@ -95,10 +103,10 @@ pub(super) struct Verdict {
 
 impl Verdict {
     /// A failure returned directly by the kit before the message settled.
-    pub(super) fn refused(error: &roomkit::RoomKitError) -> Self {
-        Self::failed(crate::diagnostics::explain(&crate::diagnostics::record(
-            error,
-        )))
+    pub(super) fn refused(channel: &ConversationChannel, error: &roomkit::RoomKitError) -> Self {
+        let record = crate::diagnostics::record(error);
+        let diagnostic = crate::Diagnostic::from_record(&record);
+        Self::failed(channel.explained(&diagnostic, &record))
     }
 
     /// A message the engine never took, for the reason `failure` says.
@@ -107,6 +115,7 @@ impl Verdict {
             outcome: RunOutcome::Failed,
             ending: None,
             failure: Some(failure),
+            code: None,
             blocked: false,
             told: false,
         }
@@ -124,14 +133,14 @@ impl Verdict {
         let result = &settled.result;
         let cancelled = result.cancellation_reason.as_deref();
         let stopped = settled.interrupted && cancelled == Some("caller_cancelled");
-        let failure = if let Some(error) = &result.error {
-            Some(explain(error))
+        let (code, failure) = if let Some(error) = &result.error {
+            (None, Some(explain(error)))
         } else if result.blocked {
-            Some(BLOCKED.to_owned())
+            (Some(BLOCKED.0), Some(BLOCKED.1.to_owned()))
         } else if cancelled.is_some() && !stopped {
-            Some(CANCELLED.to_owned())
+            (Some(CANCELLED.0), Some(CANCELLED.1.to_owned()))
         } else {
-            settled.lost.as_ref().map(explain)
+            (None, settled.lost.as_ref().map(explain))
         };
         let ending = if failure.is_none() && !stopped {
             crate::loop_end::LoopEnd::for_agent(result, agent)
@@ -149,6 +158,7 @@ impl Verdict {
             outcome,
             ending,
             failure,
+            code,
             blocked: result.blocked,
             told: false,
         }
@@ -172,10 +182,14 @@ impl Verdict {
         let Some(text) = self.failure.as_ref().filter(|_| !self.told) else {
             return;
         };
+        let text = match self.code {
+            Some(code) => channel.worded(code, || text.clone()),
+            None => text.clone(),
+        };
         let event = Event::Notice {
             error: true,
             conversation: room.into(),
-            text: text.clone(),
+            text,
         };
         channel.publish(room, event);
     }
@@ -233,7 +247,7 @@ mod tests {
     fn only_the_person_s_accepted_interruption_ends_a_turn_interrupted() {
         let stopped = cut(Some("caller_cancelled"), true);
         assert_eq!(judged(&stopped), (RunOutcome::Interrupted, None));
-        let closed = (RunOutcome::Failed, Some(CANCELLED.to_owned()));
+        let closed = (RunOutcome::Failed, Some(CANCELLED.1.to_owned()));
         assert_eq!(judged(&cut(Some("kit_closed"), true)), closed);
         assert_eq!(judged(&cut(Some("kit_closed"), false)), closed);
         let ran = cut(None, true);

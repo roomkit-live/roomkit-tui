@@ -3,6 +3,7 @@
 use super::*;
 mod empty;
 mod provider;
+mod wording;
 #[tokio::test]
 async fn an_accepted_submission_settles_when_the_engine_fails_before_streaming() {
     let kit = RoomKit::new(Default::default());

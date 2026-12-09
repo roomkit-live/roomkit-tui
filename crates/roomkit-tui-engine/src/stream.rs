@@ -282,7 +282,7 @@ impl<'a> Reader<'a> {
     fn fail(&mut self, error: &roomkit::model::ErrorRecord) {
         self.outcome = RunOutcome::Failed;
         let diagnostic = crate::Diagnostic::from_record(error);
-        self.notice(&crate::diagnostics::told(&diagnostic, error));
+        self.notice(&self.channel.explained(&diagnostic, error));
         self.channel.failure_told(self.room, self.run);
         if diagnostic.exceeds_context() {
             self.publish(Event::ContextExceeded {

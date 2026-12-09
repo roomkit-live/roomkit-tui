@@ -3,7 +3,11 @@ use roomkit::model::ErrorRecord;
 use roomkit_ai::{ProviderError, ProviderErrorOptions};
 use serde_json::json;
 
-use super::super::{Diagnostic, explain};
+use super::super::{Diagnostic, told};
+
+fn explain(record: &ErrorRecord) -> String {
+    told(&Diagnostic::from_record(record), record)
+}
 
 fn record(message: &str, status: Option<u16>, retryable: bool) -> ErrorRecord {
     let error = ProviderError::new(

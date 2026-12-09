@@ -8,7 +8,8 @@ use crate::ConversationChannel;
 pub(crate) struct LoopEnd {
     pub(crate) outcome: RunOutcome,
     reason: Option<RunStopReason>,
-    notice: Option<&'static str>,
+    /// The code and the built-in words of its notice.
+    notice: Option<(&'static str, &'static str)>,
 }
 
 impl LoopEnd {
@@ -49,28 +50,34 @@ impl LoopEnd {
             "max_rounds" => (
                 RunOutcome::Failed,
                 Some(ToolRoundLimit),
-                Some(
+                Some((
+                    "tool_round_limit",
                     "Tool round limit reached. Completed actions are retained; send a message to continue.",
-                ),
+                )),
             ),
             "truncated" => (
                 RunOutcome::Failed,
                 Some(TokenLimit),
-                Some(
+                Some((
+                    "token_limit",
                     "The model stopped at its output or context limit. Send a message to continue.",
-                ),
+                )),
             ),
             "empty_response" => (
                 RunOutcome::Failed,
                 Some(NoFinalAnswer),
-                Some("The model returned no final answer. Send a message to continue."),
+                Some((
+                    "no_final_answer",
+                    "The model returned no final answer. Send a message to continue.",
+                )),
             ),
             _ => (
                 RunOutcome::Failed,
                 None,
-                Some(
+                Some((
+                    "execution_incomplete",
                     "The model execution failed after partial work. Completed actions are retained.",
-                ),
+                )),
             ),
         };
         Self {
@@ -96,13 +103,13 @@ impl LoopEnd {
                 },
             );
         }
-        if let Some(text) = self.notice {
+        if let Some((code, text)) = self.notice {
             channel.publish(
                 room,
                 Event::Notice {
                     error: true,
                     conversation: room.into(),
-                    text: text.into(),
+                    text: channel.worded(code, || text.into()),
                 },
             );
         }

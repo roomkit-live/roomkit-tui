@@ -166,7 +166,7 @@ impl<S: ConversationStore> Steer<S> {
         drop(handing);
         let verdict = match admitted {
             Ok(admitted) => self.settle(admitted).await,
-            Err(error) => Verdict::refused(&error),
+            Err(error) => Verdict::refused(&self.channel, &error),
         };
         verdict.tell(&self.channel, self.config.conversation());
         // Decisions taken in the message's own turn are kept, as a turn's.
@@ -204,7 +204,7 @@ impl<S: ConversationStore> Steer<S> {
             return Verdict::judge(
                 &Settled::now(admitted),
                 self.config.agent.as_str(),
-                crate::diagnostics::explain,
+                |error| verdict::explained(&self.channel, &room, None, error),
             );
         };
         self.channel.row(&row);

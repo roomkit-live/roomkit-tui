@@ -2,7 +2,8 @@ mod records;
 
 /// What the view shows when only error text is available.
 fn explain(error: &str) -> String {
-    super::explain(&roomkit::model::ErrorRecord::new("ProviderError", error))
+    let record = roomkit::model::ErrorRecord::new("ProviderError", error);
+    super::told(&super::Diagnostic::from_record(&record), &record)
 }
 
 #[test]

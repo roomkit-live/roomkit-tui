@@ -287,12 +287,6 @@ pub(crate) fn record(error: &(dyn std::error::Error + Send + Sync + 'static)) ->
     }
 }
 
-/// What a view shows for `error`: its diagnostic's summary, with the words
-/// a provider refused the request with below it.
-pub(crate) fn explain(record: &ErrorRecord) -> String {
-    told(&Diagnostic::from_record(record), record)
-}
-
 /// `diagnostic`'s summary for `error`, with the words a provider refused the
 /// request with below it.
 pub(crate) fn told(diagnostic: &Diagnostic, record: &ErrorRecord) -> String {
