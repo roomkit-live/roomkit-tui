@@ -35,5 +35,5 @@ pub use execution::{CommandExecution, ExecutionContext};
 pub use lifecycle::{LifecycleFuture, SessionLifecycle, TurnOutcome};
 pub use questions::QuestionRequest;
 pub use session::{
-    AdapterError, CommandHandler, CommandResult, LocalSession, SessionConfig, StopRun,
+    AdapterError, CommandHandler, CommandResult, LocalSession, SessionConfig, StopRun, earlier_page,
 };

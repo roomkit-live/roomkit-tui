@@ -108,7 +108,10 @@ impl Session {
         let handed = self.handed.as_ref().filter(|handed| handed.run == *run);
         let block = Item::Thinking(Thinking::new(id, actor, run.clone(), kept));
         snapshot.items.insert(place(handed, &snapshot.items), block);
-        if trim_items(&mut snapshot.items, self.limits.items.get()) {
+        if trim_items(
+            snapshot,
+            self.limits.items.get().saturating_add(self.requested_items),
+        ) {
             self.forget_missing_tools();
         }
     }

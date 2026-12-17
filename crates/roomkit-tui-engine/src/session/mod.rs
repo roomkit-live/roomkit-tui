@@ -5,6 +5,7 @@ mod answers;
 mod buffered;
 mod requests;
 mod restore;
+pub use restore::earlier_page;
 mod serve;
 mod steer;
 mod switching;

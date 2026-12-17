@@ -292,3 +292,37 @@ fn a_title_change_is_observed_in_its_own_view_only() {
     );
     assert_eq!(Some(renamed), session.observation());
 }
+
+#[test]
+fn paging_across_a_tool_keeps_the_result_at_the_start_and_rejects_late_pages() {
+    use roomkit_tui::TimelinePage;
+    let tool = |index, state| {
+        let mut call = ToolCall::new("lookup", "read", Default::default(), state);
+        call.position = Some(RowPosition::stored(index, None));
+        Item::Tool {
+            actor: "support".into(),
+            run: "run".into(),
+            call,
+        }
+    };
+    let mut snap = snapshot("orders");
+    snap.items.push(tool(25, ToolState::Succeeded));
+    snap.history_before = Some(20);
+    let page = || TimelinePage {
+        items: vec![
+            Item::Message(Message::new("initial", "support", "Welcome")),
+            tool(10, ToolState::Pending),
+        ],
+        before: None,
+    };
+    let mut s = Session::default();
+    s.apply(Event::Snapshot(snap));
+    s.set_message_draft("Keep typing");
+    assert!(!s.prepend_history(&"elsewhere".into(), 20, page()));
+    assert!(s.prepend_history(&"orders".into(), 20, page()));
+    assert!(!s.prepend_history(&"orders".into(), 20, page()));
+    assert_eq!(s.draft(), "Keep typing");
+    let items = &s.snapshot().unwrap().items;
+    assert_eq!(items.len(), 2);
+    assert_eq!(items[1], tool(10, ToolState::Succeeded));
+}

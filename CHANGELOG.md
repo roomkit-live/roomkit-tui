@@ -6,6 +6,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Local views can now request older timeline pages using the snapshot’s storage cursor. Each read checks access and visibility. Prepending older calls keeps their latest result without disturbing active work.
+
 - A local model that does not fit in the GPU memory is named as such, with what frees memory, instead of a generic engine failure.
 
 - Hosts can word the failures shown to a person, for instance in another language, with `ConversationChannel::with_failure_wording`. Each failure has a stable code.

@@ -40,6 +40,49 @@ fn blank_draft_to_the_end(
 }
 
 impl Session {
+    /// Add one explicitly requested page without resetting the active run,
+    /// drafts or permissions. Reject obsolete replies and non-advancing cursors.
+    /// Only this snapshot gets the extra space, in addition to the live limit.
+    pub fn prepend_history(
+        &mut self,
+        room: &ConversationId,
+        before: u64,
+        mut page: crate::TimelinePage,
+    ) -> bool {
+        let Some(snapshot) = self.snapshot.as_mut() else {
+            return false;
+        };
+        if snapshot.conversation != *room
+            || snapshot.history_before != Some(before)
+            || page.before.is_some_and(|next| next >= before)
+        {
+            return false;
+        }
+        page.items.retain(|item| !matches!(item, Item::Unknown));
+        for item in &mut page.items {
+            bound_item(item, self.limits.text_bytes.get());
+        }
+        // A start in this page can have a completion in the live view. Keep
+        // the completion's content in the slot where the call actually began.
+        let old = snapshot.items.len();
+        let prefix = page.items.len();
+        for mut item in snapshot.items.drain(..) {
+            if let Some(start) = page.items[..prefix]
+                .iter_mut()
+                .find(|start| start.same_identity(&item))
+            {
+                item.preserve_call_position(start);
+                *start = item;
+            } else {
+                page.items.push(item);
+            }
+        }
+        self.requested_items += page.items.len().saturating_sub(old);
+        snapshot.items = page.items;
+        snapshot.history_before = page.before;
+        true
+    }
+
     /// Whether this message in the current snapshot is still receiving text from a live run.
     pub fn is_message_streaming(&self, message: &Message) -> bool {
         self.drafts.iter().any(|draft| {
@@ -68,7 +111,8 @@ impl Session {
         for item in &mut snapshot.items {
             bound_item(item, self.limits.text_bytes.get());
         }
-        trim_items(&mut snapshot.items, self.limits.items.get());
+        self.requested_items = 0;
+        trim_items(&mut snapshot, self.limits.items.get());
         self.restore_input_history(&snapshot);
         let preserve_timing = self.is_current(&snapshot.conversation)
             && self.observed_run.as_ref().is_some_and(|run| {
@@ -145,7 +189,10 @@ impl Session {
             if let Some(thought) = thought {
                 place_reasoning(&mut snapshot.items, &thought, &message);
             }
-            if trim_items(&mut snapshot.items, self.limits.items.get()) {
+            if trim_items(
+                snapshot,
+                self.limits.items.get().saturating_add(self.requested_items),
+            ) {
                 self.forget_missing_tools();
             }
         }
@@ -322,7 +369,10 @@ impl Session {
         };
         let handed = self.handed.as_ref().filter(|_| of_turn);
         insert(&mut snapshot.items, item, handed);
-        if trim_items(&mut snapshot.items, self.limits.items.get()) {
+        if trim_items(
+            snapshot,
+            self.limits.items.get().saturating_add(self.requested_items),
+        ) {
             self.forget_missing_tools();
         }
     }

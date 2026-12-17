@@ -14,6 +14,71 @@ use crate::{ConversationChannel, approval_history, measurements, projection};
 /// Rows restored into a snapshot; older history stays in the engine.
 const RESTORED_ROWS: u64 = 500;
 
+// Fetch one extra row to distinguish the beginning from a full page. The
+// cursor precedes raw events, including rows hidden from this channel.
+async fn read_page<S: ConversationStore>(
+    kit: &RoomKit<S>,
+    context: &mut RoomContext,
+    organization_id: Option<String>,
+    before_index: Option<u64>,
+) -> Result<Option<u64>, AdapterError> {
+    let mut rows = kit
+        .get_timeline(
+            &context.room.id,
+            GetTimelineOptions {
+                newest_first: before_index.is_none(),
+                before_index,
+                limit: RESTORED_ROWS + 1,
+                organization_id,
+                ..Default::default()
+            },
+        )
+        .await?;
+    // Both query directions return rows in commit order.
+    let cursor = if rows.len() as u64 > RESTORED_ROWS {
+        rows.remove(0);
+        rows.first().map(|row| row.index)
+    } else {
+        None
+    };
+    context.recent_events = rows;
+    Ok(cursor)
+}
+
+/// Read one older page for a channel, checking access and visibility on each
+/// request. This never attaches a view, writes a receipt, or runs an agent.
+pub async fn earlier_page<S: ConversationStore>(
+    kit: &RoomKit<S>,
+    channel: &ConversationChannel,
+    room: &roomkit::model::RoomId,
+    organization: Option<String>,
+    before: u64,
+) -> Result<roomkit_tui_transport::TimelinePage, AdapterError> {
+    let room = crate::conversations::for_resume(kit, room, organization.clone())
+        .await?
+        .ok_or(AdapterError::InvalidBinding)?;
+    let mut context = RoomContext::new(room);
+    context.bindings = kit
+        .list_bindings(
+            &context.room.id,
+            ListBindingsOptions {
+                organization_id: organization.clone(),
+            },
+        )
+        .await?;
+    if !can_read(&context.bindings, channel) {
+        return Err(AdapterError::InvalidBinding);
+    }
+    let before = read_page(kit, &mut context, organization, Some(before)).await?;
+    let mut items = Vec::new();
+    for row in approval_history::replay_order(roomkit::visible_events(&context, channel.id())) {
+        if let Some(item) = projection::item(&row) {
+            projection::upsert(&mut items, item);
+        }
+    }
+    Ok(roomkit_tui_transport::TimelinePage { items, before })
+}
+
 pub(crate) async fn snapshot<S: ConversationStore>(
     kit: &RoomKit<S>,
     channel: &ConversationChannel,
@@ -42,16 +107,9 @@ pub(crate) async fn snapshot<S: ConversationStore>(
     // A closed room refuses new rows. Decisions that cannot be stored stay
     // retryable and are still shown, so the view never fails to load.
     let _ = approval_history::persist(kit, channel, config).await;
-    let timeline = GetTimelineOptions {
-        newest_first: true,
-        limit: RESTORED_ROWS,
-        organization_id: organization,
-        ..Default::default()
-    };
-    let rows = kit.get_timeline(&config.room, timeline).await?;
     let mut context = RoomContext::new(room);
     context.bindings = bindings;
-    context.recent_events = rows;
+    let before = read_page(kit, &mut context, organization, None).await?;
     let mut history = History::default();
     let visible = roomkit::visible_events(&context, channel.id());
     if let Some(latest) = visible
@@ -75,6 +133,7 @@ pub(crate) async fn snapshot<S: ConversationStore>(
             .or_insert_with(|| id.to_owned());
     }
     let mut snapshot = history.into_snapshot(config);
+    snapshot.history_before = before;
     // Only a streaming console follows the turn a message goes to.
     snapshot.can_steer = channel.streams() && steer::agent_steers(kit, config);
     snapshot.can_answer = snapshot.can_steer;

@@ -371,6 +371,9 @@ pub struct Snapshot {
     pub mode: Option<ModeState>,
     /// Ordered history; the host remains its durable owner.
     pub items: Vec<Item>,
+    /// Exclusive storage cursor for a view that can request older timeline pages.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub history_before: Option<u64>,
     /// Current execution, if attached while it is already running. A
     /// snapshot states one live run; its pending permissions belong to it.
     pub active_run: Option<RunId>,
@@ -418,6 +421,7 @@ impl Snapshot {
             can_answer: false,
             mode: None,
             items: Vec::new(),
+            history_before: None,
             active_run: None,
             permissions: Vec::new(),
             can_interrupt: false,

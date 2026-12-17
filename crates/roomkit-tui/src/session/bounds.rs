@@ -49,11 +49,18 @@ pub(super) fn bound_model(model: &mut ModelInfo) {
 }
 
 /// Drop the oldest items beyond the limit. Returns whether any were dropped.
-pub(super) fn trim_items(items: &mut Vec<Item>, limit: usize) -> bool {
+pub(super) fn trim_items(snapshot: &mut Snapshot, limit: usize) -> bool {
+    let items = &mut snapshot.items;
     if items.len() <= limit {
         return false;
     }
-    items.drain(..items.len() - limit);
+    for item in items.drain(..items.len() - limit) {
+        if let Some((_, index)) = item.position().map(|p| p.key())
+            && let Some(next) = index.checked_add(1)
+        {
+            snapshot.history_before = Some(snapshot.history_before.unwrap_or(0).max(next));
+        }
+    }
     true
 }
 

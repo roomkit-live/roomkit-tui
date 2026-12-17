@@ -655,3 +655,46 @@ async fn a_priced_conversation_tells_its_cost_and_restores_it() {
     assert_eq!(unpriced.cost, None);
     kit.close().await.unwrap();
 }
+
+#[tokio::test]
+async fn older_pages_follow_the_storage_cursor_and_recheck_read_access() {
+    use roomkit::model::{ChannelType, EventSource, RoomEvent, TextContent};
+    use roomkit_tui_engine::earlier_page;
+    let kit = RoomKit::new(Default::default());
+    let channel = prepare(&kit, ScriptedProvider::new([]), Arc::default(), false).await;
+    let room = config().room;
+    let source = EventSource::new(config().agent, ChannelType::AI);
+    for n in 0..505 {
+        let row = RoomEvent::new(
+            room.clone(),
+            source.clone(),
+            TextContent::new(format!("m{n}")),
+        );
+        kit.commit_event(&room, row, Default::default())
+            .await
+            .unwrap();
+    }
+    let snap = LocalSession::new(kit.clone(), channel.clone(), config())
+        .snapshot()
+        .await
+        .unwrap();
+    assert_eq!(snap.items.len(), 500);
+    let before = snap.history_before.unwrap();
+    assert!(matches!(&snap.items[0], Item::Message(m) if m.text == "m5"));
+    let more = RoomEvent::new(room.clone(), source, TextContent::new("new"));
+    kit.commit_event(&room, more, Default::default())
+        .await
+        .unwrap();
+    let older = earlier_page(&kit, &channel, &room, None, before)
+        .await
+        .unwrap();
+    assert_eq!(older.items.len(), 5);
+    assert!(matches!(&older.items[4], Item::Message(m) if m.text == "m4"));
+    assert!(older.before.is_none());
+    let other = ConversationChannel::new(ChannelId::new("missing").unwrap());
+    assert!(matches!(
+        earlier_page(&kit, &other, &room, None, before).await,
+        Err(AdapterError::InvalidBinding)
+    ));
+    kit.close().await.unwrap();
+}

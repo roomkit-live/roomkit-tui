@@ -12,12 +12,29 @@ pub trait ImageReader: std::fmt::Debug + Send + Sync {
     fn read(&self, conversation: &str, reference: &str) -> Option<Vec<u8>>;
 }
 
+/// Older visible items in reading order. An empty page can still have a cursor.
+#[derive(Debug)]
+pub struct TimelinePage {
+    /// One projected page. Calls can span the boundary with the next page.
+    pub items: Vec<roomkit_tui_protocol::Item>,
+    /// Read strictly below this index next. None means the beginning was reached.
+    pub before: Option<u64>,
+}
+
+/// Optional local history capability. Start one bounded read off the UI thread.
+/// Hosts must check the room and read permissions on every request.
+pub trait TimelineReader: std::fmt::Debug + Send + Sync {
+    /// Return immediately. The receiver gets one page or a displayable error.
+    fn earlier(&self, conversation: &str, before: u64) -> Receiver<Result<TimelinePage, String>>;
+}
+
 /// The terminal's side of a bounded, ordered connection.
 #[derive(Debug)]
 pub struct Client {
     requests: SyncSender<Request>,
     events: Receiver<Box<Event>>,
     image_reader: Option<Arc<dyn ImageReader>>,
+    timeline_reader: Option<Arc<dyn TimelineReader>>,
 }
 
 /// The application's side. A disconnected client never implicitly stops a kit.
@@ -48,6 +65,7 @@ pub fn connection(capacity: std::num::NonZeroUsize) -> (Client, Host) {
             requests: request_tx,
             events: event_rx,
             image_reader: None,
+            timeline_reader: None,
         },
         Host {
             requests: HostRequests(request_rx),
@@ -57,6 +75,17 @@ pub fn connection(capacity: std::num::NonZeroUsize) -> (Client, Host) {
 }
 
 impl Client {
+    /// Supply a local reader for timeline pages preceding the latest snapshot.
+    pub fn with_timeline_reader(mut self, reader: Arc<dyn TimelineReader>) -> Self {
+        self.timeline_reader = Some(reader);
+        self
+    }
+
+    /// The local history reader, if the host provides one.
+    pub fn timeline_reader(&self) -> Option<Arc<dyn TimelineReader>> {
+        self.timeline_reader.clone()
+    }
+
     /// Supply the host's local attachment reader to a desktop client.
     pub fn with_image_reader(mut self, reader: Arc<dyn ImageReader>) -> Self {
         self.image_reader = Some(reader);
