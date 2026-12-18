@@ -1120,6 +1120,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "num-complex"
+version = "0.4.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "73f88a1307638156682bada9d7604135552957b7818057dcef22705b4d509495"
+dependencies = [
+ "num-traits",
+]
+
+[[package]]
+name = "num-integer"
+version = "0.1.47"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7ce2d95d4b3734dc35aa2f45e1aa22cd416814592a4f9d9205e11affd5b8e10b"
+dependencies = [
+ "num-traits",
+]
+
+[[package]]
 name = "num-traits"
 version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1323,6 +1341,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "primal-check"
+version = "0.3.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dc0d895b311e3af9902528fbb8f928688abbd95872819320517cc24ca6b2bd08"
+dependencies = [
+ "num-integer",
+]
+
+[[package]]
 name = "proc-macro2"
 version = "1.0.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1454,8 +1481,8 @@ dependencies = [
 
 [[package]]
 name = "roomkit"
-version = "0.3.0"
-source = "git+https://github.com/roomkit-live/roomkit-rs?rev=2c2d76dae2ed73b761e558a6c3852a4b6eb9997e#2c2d76dae2ed73b761e558a6c3852a4b6eb9997e"
+version = "0.4.0"
+source = "git+https://github.com/roomkit-live/roomkit-rs?rev=94387b80aa5d3118400e2b6ce460ac549dc89955#94387b80aa5d3118400e2b6ce460ac549dc89955"
 dependencies = [
  "bytes",
  "futures-core",
@@ -1463,6 +1490,7 @@ dependencies = [
  "getrandom 0.4.3",
  "jiff",
  "roomkit-core",
+ "rustfft",
  "scrypt",
  "serde",
  "serde_json",
@@ -1477,8 +1505,8 @@ dependencies = [
 
 [[package]]
 name = "roomkit-ai"
-version = "0.3.0"
-source = "git+https://github.com/roomkit-live/roomkit-rs?rev=2c2d76dae2ed73b761e558a6c3852a4b6eb9997e#2c2d76dae2ed73b761e558a6c3852a4b6eb9997e"
+version = "0.4.0"
+source = "git+https://github.com/roomkit-live/roomkit-rs?rev=94387b80aa5d3118400e2b6ce460ac549dc89955#94387b80aa5d3118400e2b6ce460ac549dc89955"
 dependencies = [
  "base64",
  "fancy-regex 0.21.0",
@@ -1498,8 +1526,8 @@ dependencies = [
 
 [[package]]
 name = "roomkit-core"
-version = "0.3.0"
-source = "git+https://github.com/roomkit-live/roomkit-rs?rev=2c2d76dae2ed73b761e558a6c3852a4b6eb9997e#2c2d76dae2ed73b761e558a6c3852a4b6eb9997e"
+version = "0.4.0"
+source = "git+https://github.com/roomkit-live/roomkit-rs?rev=94387b80aa5d3118400e2b6ce460ac549dc89955#94387b80aa5d3118400e2b6ce460ac549dc89955"
 dependencies = [
  "jiff",
  "serde",
@@ -1513,7 +1541,7 @@ dependencies = [
 [[package]]
 name = "roomkit-providers-client"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/roomkit-live/roomkit-providers?rev=c68162f71a694f3c97af4e640e2fb8efb80e5ce9#c68162f71a694f3c97af4e640e2fb8efb80e5ce9"
+source = "git+https://github.com/roomkit-live/roomkit-providers?rev=f8391ffd5e098cd06f3f454d34bafbe39c197e62#f8391ffd5e098cd06f3f454d34bafbe39c197e62"
 dependencies = [
  "futures-core",
  "jiff",
@@ -1535,7 +1563,7 @@ dependencies = [
 [[package]]
 name = "roomkit-providers-http"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/roomkit-live/roomkit-providers?rev=c68162f71a694f3c97af4e640e2fb8efb80e5ce9#c68162f71a694f3c97af4e640e2fb8efb80e5ce9"
+source = "git+https://github.com/roomkit-live/roomkit-providers?rev=f8391ffd5e098cd06f3f454d34bafbe39c197e62#f8391ffd5e098cd06f3f454d34bafbe39c197e62"
 dependencies = [
  "openssl-probe",
  "rustls",
@@ -1548,7 +1576,7 @@ dependencies = [
 [[package]]
 name = "roomkit-providers-openai"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/roomkit-live/roomkit-providers?rev=c68162f71a694f3c97af4e640e2fb8efb80e5ce9#c68162f71a694f3c97af4e640e2fb8efb80e5ce9"
+source = "git+https://github.com/roomkit-live/roomkit-providers?rev=f8391ffd5e098cd06f3f454d34bafbe39c197e62#f8391ffd5e098cd06f3f454d34bafbe39c197e62"
 dependencies = [
  "futures-util",
  "reqwest",
@@ -1565,7 +1593,7 @@ dependencies = [
 [[package]]
 name = "roomkit-providers-sqlite"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/roomkit-live/roomkit-providers?rev=c68162f71a694f3c97af4e640e2fb8efb80e5ce9#c68162f71a694f3c97af4e640e2fb8efb80e5ce9"
+source = "git+https://github.com/roomkit-live/roomkit-providers?rev=f8391ffd5e098cd06f3f454d34bafbe39c197e62#f8391ffd5e098cd06f3f454d34bafbe39c197e62"
 dependencies = [
  "roomkit",
  "roomkit-core",
@@ -1682,6 +1710,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cfcb3a22ef46e85b45de6ee7e79d063319ebb6594faafcf1c225ea92ab6e9b92"
 dependencies = [
  "semver",
+]
+
+[[package]]
+name = "rustfft"
+version = "6.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "21db5f9893e91f41798c88680037dba611ca6674703c1a18601b01a72c8adb89"
+dependencies = [
+ "num-complex",
+ "num-integer",
+ "num-traits",
+ "primal-check",
+ "strength_reduce",
+ "transpose",
 ]
 
 [[package]]
@@ -2026,6 +2068,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 
 [[package]]
+name = "strength_reduce"
+version = "0.2.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fe895eb47f22e2ddd4dabc02bce419d2e643c8e3b585c78158b349195bc24d82"
+
+[[package]]
 name = "subtle"
 version = "2.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2266,6 +2314,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "db97caf9d906fbde555dd62fa95ddba9eecfd14cb388e4f491a66d74cd5fb79a"
 dependencies = [
  "once_cell",
+]
+
+[[package]]
+name = "transpose"
+version = "0.2.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1ad61aed86bc3faea4300c7aee358b4c6d0c8d6ccc36524c96e4c92ccf26e77e"
+dependencies = [
+ "num-integer",
+ "strength_reduce",
 ]
 
 [[package]]
