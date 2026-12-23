@@ -869,6 +869,8 @@ dependencies = [
  "num-traits",
  "png",
  "tiff",
+ "zune-core",
+ "zune-jpeg",
 ]
 
 [[package]]
@@ -1481,8 +1483,8 @@ dependencies = [
 
 [[package]]
 name = "roomkit"
-version = "0.4.0"
-source = "git+https://github.com/roomkit-live/roomkit-rs?rev=94387b80aa5d3118400e2b6ce460ac549dc89955#94387b80aa5d3118400e2b6ce460ac549dc89955"
+version = "0.5.0"
+source = "git+https://github.com/roomkit-live/roomkit-rs?rev=ed3f142f2fc3da66251974d44c822520dee9302c#ed3f142f2fc3da66251974d44c822520dee9302c"
 dependencies = [
  "bytes",
  "futures-core",
@@ -1505,8 +1507,8 @@ dependencies = [
 
 [[package]]
 name = "roomkit-ai"
-version = "0.4.0"
-source = "git+https://github.com/roomkit-live/roomkit-rs?rev=94387b80aa5d3118400e2b6ce460ac549dc89955#94387b80aa5d3118400e2b6ce460ac549dc89955"
+version = "0.5.0"
+source = "git+https://github.com/roomkit-live/roomkit-rs?rev=ed3f142f2fc3da66251974d44c822520dee9302c#ed3f142f2fc3da66251974d44c822520dee9302c"
 dependencies = [
  "base64",
  "fancy-regex 0.21.0",
@@ -1526,8 +1528,8 @@ dependencies = [
 
 [[package]]
 name = "roomkit-core"
-version = "0.4.0"
-source = "git+https://github.com/roomkit-live/roomkit-rs?rev=94387b80aa5d3118400e2b6ce460ac549dc89955#94387b80aa5d3118400e2b6ce460ac549dc89955"
+version = "0.5.0"
+source = "git+https://github.com/roomkit-live/roomkit-rs?rev=ed3f142f2fc3da66251974d44c822520dee9302c#ed3f142f2fc3da66251974d44c822520dee9302c"
 dependencies = [
  "jiff",
  "serde",
@@ -1541,9 +1543,10 @@ dependencies = [
 [[package]]
 name = "roomkit-providers-client"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/roomkit-live/roomkit-providers?rev=f8391ffd5e098cd06f3f454d34bafbe39c197e62#f8391ffd5e098cd06f3f454d34bafbe39c197e62"
+source = "git+https://github.com/roomkit-live/roomkit-providers?rev=2f3402b5037245df6d51ff06419565510dafb56d#2f3402b5037245df6d51ff06419565510dafb56d"
 dependencies = [
  "futures-core",
+ "image",
  "jiff",
  "reqwest",
  "roomkit",
@@ -1563,7 +1566,7 @@ dependencies = [
 [[package]]
 name = "roomkit-providers-http"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/roomkit-live/roomkit-providers?rev=f8391ffd5e098cd06f3f454d34bafbe39c197e62#f8391ffd5e098cd06f3f454d34bafbe39c197e62"
+source = "git+https://github.com/roomkit-live/roomkit-providers?rev=2f3402b5037245df6d51ff06419565510dafb56d#2f3402b5037245df6d51ff06419565510dafb56d"
 dependencies = [
  "openssl-probe",
  "rustls",
@@ -1576,7 +1579,7 @@ dependencies = [
 [[package]]
 name = "roomkit-providers-openai"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/roomkit-live/roomkit-providers?rev=f8391ffd5e098cd06f3f454d34bafbe39c197e62#f8391ffd5e098cd06f3f454d34bafbe39c197e62"
+source = "git+https://github.com/roomkit-live/roomkit-providers?rev=2f3402b5037245df6d51ff06419565510dafb56d#2f3402b5037245df6d51ff06419565510dafb56d"
 dependencies = [
  "futures-util",
  "reqwest",
@@ -1593,7 +1596,7 @@ dependencies = [
 [[package]]
 name = "roomkit-providers-sqlite"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/roomkit-live/roomkit-providers?rev=f8391ffd5e098cd06f3f454d34bafbe39c197e62#f8391ffd5e098cd06f3f454d34bafbe39c197e62"
+source = "git+https://github.com/roomkit-live/roomkit-providers?rev=2f3402b5037245df6d51ff06419565510dafb56d#2f3402b5037245df6d51ff06419565510dafb56d"
 dependencies = [
  "roomkit",
  "roomkit-core",
