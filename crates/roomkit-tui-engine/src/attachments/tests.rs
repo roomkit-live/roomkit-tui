@@ -62,6 +62,24 @@ fn private_attachments_are_validated_and_scoped_to_their_room() -> TestResult<()
     assert!(reopened.load(&image_ref, &room).is_none());
     Ok(())
 }
+/// The state directory of a real account already passes the 259 characters
+/// that Windows accepts in the usual form of a path.
+#[test]
+fn images_are_kept_below_a_long_state_directory() -> TestResult<()> {
+    let state = tempfile::tempdir()?;
+    let root = state.path().join("s".repeat(100)).join("t".repeat(60));
+    std::fs::create_dir_all(&root)?;
+    let store = ImageAttachments::new(root.join("attachments"));
+    let room = RoomId::new("session-one")?;
+    let image = fixture()?;
+    let content = store.save(&room, "", std::slice::from_ref(&image))?;
+    let saved = project_images(&content).ok_or("Missing attachment")?;
+    let bytes = store.read_png(&room, &saved.files[0].reference);
+    assert_eq!(bytes, Some(STANDARD.decode(&image.data)?));
+    store.erase(&room)?;
+    assert!(!store.directory(&room).exists());
+    Ok(())
+}
 #[test]
 fn invalid_batch_writes_nothing() -> TestResult<()> {
     let state = tempfile::tempdir()?;

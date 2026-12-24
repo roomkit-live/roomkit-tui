@@ -72,6 +72,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   it keeps its line breaks and sends nothing. Characters typed with AltGr, such
   as `@` on many keyboards, are text rather than shortcuts, and a copy also
   writes the Windows clipboard.
+  Attached images are kept even where their path passes the 259 characters
+  Windows accepts in its usual form, as in most user folders.
 
 ### Changed
 

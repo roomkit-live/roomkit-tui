@@ -60,6 +60,12 @@ impl ImageAttachments {
         let directory = self.directory(room);
         private_directory(&directory)
             .map_err(|_| "Cannot open this session's attachment storage")?;
+        // Two digests make this path longer than the 259 characters Windows
+        // accepts in its usual form. The canonical form has no such limit.
+        #[cfg(windows)]
+        let directory = directory
+            .canonicalize()
+            .map_err(|_| "Cannot open this session's attachment storage")?;
         let mut parts = Vec::new();
         if !text.is_empty() {
             parts.push(TextContent::new(text).into());
