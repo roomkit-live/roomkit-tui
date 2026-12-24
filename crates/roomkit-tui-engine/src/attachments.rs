@@ -186,6 +186,7 @@ pub(crate) fn project_images(content: &EventContent) -> Option<MessageImages> {
 }
 
 fn private_directory(path: &Path) -> std::io::Result<()> {
+    #[cfg_attr(not(unix), expect(unused_mut))]
     let mut builder = std::fs::DirBuilder::new();
     #[cfg(unix)]
     {

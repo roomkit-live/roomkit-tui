@@ -67,6 +67,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   such as a task's, waited a turn of its own. With the option the view hands
   the message to the running turn itself and stores it as the room's record,
   past the room's inbound hooks and its delivery to other channels.
+- Windows, experimental. The interactive session runs in a Windows console. A
+  paste, which that console reports as one key per character, stays one paste:
+  it keeps its line breaks and sends nothing. Characters typed with AltGr, such
+  as `@` on many keyboards, are text rather than shortcuts, and a copy also
+  writes the Windows clipboard.
 
 ### Changed
 

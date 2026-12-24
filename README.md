@@ -457,10 +457,13 @@ Commands are not reconstructed from conversation messages after a restart.
 ## Platform support
 
 Linux and macOS are supported and tested in CI, including a pseudo-terminal
-test of the interactive session. Windows is not tested yet. Clipboard copy
+test of the interactive session. Windows is experimental: CI runs the crates'
+tests there, without that session. Its console reports a paste as keys, which
+the view puts back together. Clipboard copy
 relies on OSC 52, which depends on your terminal's support and settings. On
-macOS, outside SSH, a copy also writes the Mac's own clipboard: Terminal
-ignores OSC 52, and iTerm2 refuses it by default.
+macOS and Windows, outside SSH, a copy also writes the computer's own
+clipboard: Terminal and the Windows console ignore OSC 52, and iTerm2 refuses
+it by default.
 Pasting images needs a local desktop session: over SSH, the remote host cannot
 read your computer's clipboard.
 
@@ -490,7 +493,7 @@ model provider asks for.
 
 ## Roadmap
 
-- Windows support and testing.
+- Interactive session tests on Windows.
 - Configurable keybindings, richer engine controls and model capabilities.
 - Automatic reconnection, durable event cursors and a remote transport to a
   RoomKit service.

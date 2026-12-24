@@ -3,6 +3,7 @@
 
 mod composer;
 pub use composer::{request_input_choices, request_search, send_waiting};
+mod console;
 mod hyperlinks;
 mod keys;
 mod mouse;
@@ -13,6 +14,7 @@ pub(crate) use waveform::FALLBACK_SPAN as VOICE_WAVEFORM;
 #[cfg(test)]
 mod tests;
 
+use std::collections::VecDeque;
 use std::io::{self, IsTerminal};
 use std::sync::mpsc::TryRecvError;
 use std::time::{Duration, Instant};
@@ -107,6 +109,7 @@ fn run_session(
         clipboard: Clipboard::native(),
         redraw: Redraw::default(),
         frame: None,
+        inputs: VecDeque::new(),
         started: Instant::now(),
         edge_scrolled: Duration::ZERO,
     }
@@ -123,6 +126,8 @@ struct View {
     clipboard: Clipboard,
     redraw: Redraw,
     frame: Option<Frame>,
+    /// Read inputs that are not handled yet.
+    inputs: VecDeque<Input>,
     started: Instant,
     /// When a selection held past the conversation's edge last scrolled it.
     edge_scrolled: Duration,
@@ -142,10 +147,13 @@ impl View {
             self.redraw.dirty |= self.session.expire_quit_hint(now);
             self.redraw.dirty |= self.scroll_at_edge(now);
             self.draw_if_due()?;
-            if !event::poll(POLL)? || self.frame.is_none() {
-                continue;
+            if self.inputs.is_empty() && event::poll(POLL)? && self.frame.is_some() {
+                self.inputs.extend(read()?);
             }
-            if let Some(reason) = self.input(event::read()?)? {
+            // One at a time: what an input shows is drawn before the next.
+            if let Some(input) = self.inputs.pop_front()
+                && let Some(reason) = self.input(input)?
+            {
                 return Ok(reason);
             }
         }
@@ -324,6 +332,20 @@ impl View {
         }
         false
     }
+}
+
+/// The input that is waiting. The Windows console's, put back as a Unix
+/// terminal reports it, may be several.
+fn read() -> io::Result<Vec<Input>> {
+    let first = event::read()?;
+    if cfg!(not(windows)) {
+        return Ok(vec![first]);
+    }
+    console::gather(first, || {
+        event::poll(console::FOLLOWS_WITHIN)?
+            .then(event::read)
+            .transpose()
+    })
 }
 
 /// Polling the host/input queues must not imply laying out the transcript.

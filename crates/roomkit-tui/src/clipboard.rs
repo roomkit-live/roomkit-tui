@@ -150,15 +150,15 @@ impl Clipboard {
     }
 }
 
-/// macOS's Terminal ignores OSC 52 and iTerm2 refuses it by default, so a
-/// copy there also writes the Mac's own clipboard, unless the application
-/// runs on it over SSH, where that clipboard is not the person's. Elsewhere
-/// the terminal alone copies.
+/// macOS's Terminal and the Windows console ignore OSC 52 and iTerm2 refuses
+/// it by default, so a copy there also writes the computer's own clipboard,
+/// unless the application runs on it over SSH, where that clipboard is not
+/// the person's. Elsewhere the terminal alone copies.
 fn native_writer() -> Option<Writer> {
     let over_ssh = ["SSH_CONNECTION", "SSH_TTY"]
         .into_iter()
         .any(|name| std::env::var_os(name).is_some_and(|value| !value.is_empty()));
-    (cfg!(target_os = "macos") && !over_ssh).then_some(write as Writer)
+    (cfg!(any(target_os = "macos", windows)) && !over_ssh).then_some(write as Writer)
 }
 
 fn write(text: &str) -> Result<(), String> {
