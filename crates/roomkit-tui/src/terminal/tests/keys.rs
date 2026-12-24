@@ -450,6 +450,18 @@ fn a_card_of_a_run_that_is_not_live_is_ignored_without_an_origin() {
 }
 
 #[test]
+fn alt_v_reads_the_clipboard_only_on_windows() {
+    let v = |c, modifiers| KeyEvent::new(KeyCode::Char(c), modifiers);
+    let reads = super::super::keys::reads_clipboard;
+    assert!(reads(v('v', KeyModifiers::CONTROL)));
+    assert_eq!(reads(v('v', KeyModifiers::ALT)), cfg!(windows));
+    // With Caps Lock.
+    assert_eq!(reads(v('V', KeyModifiers::ALT)), cfg!(windows));
+    assert!(!reads(v('v', KeyModifiers::NONE)));
+    assert!(!reads(v('b', KeyModifiers::ALT)));
+}
+
+#[test]
 fn image_removal_and_submission_keep_the_draft_until_host_acknowledgment() {
     let (mut session, client, host) = fixture(false);
     session.snapshot.as_mut().unwrap().can_attach_images = true;

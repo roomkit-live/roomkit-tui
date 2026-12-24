@@ -92,7 +92,11 @@ fn idle_hints(session: &Session, cols: usize) -> &'static str {
             " Enter send · Alt+Enter newline · F2 details"
         }
     } else if snapshot.is_some_and(|s| s.can_attach_images) && cols >= 80 {
-        " Enter send · Ctrl+V paste image · Alt+Enter newline · Tab commands · F2 details"
+        if cfg!(windows) {
+            " Enter send · Alt+V paste image · Alt+Enter newline · Tab commands · F2 details"
+        } else {
+            " Enter send · Ctrl+V paste image · Alt+Enter newline · Tab commands · F2 details"
+        }
     } else if cols >= 100 {
         " Enter send · Alt+Enter newline · Tab commands · F2 details · Alt+↑↓ tools · PgUp/PgDn scroll"
     } else if cols >= 60 {

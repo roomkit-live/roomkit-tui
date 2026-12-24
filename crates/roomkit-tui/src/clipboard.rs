@@ -7,7 +7,9 @@ use base64::{Engine as _, engine::general_purpose::STANDARD};
 use roomkit_tui_protocol::{ConversationId, ImageUpload, MAX_IMAGE_BYTES, MAX_IMAGE_PIXELS};
 use std::time::Duration;
 use std::{
-    io::{self, Write},
+    fs::File,
+    io::{self, Cursor, Read, Write},
+    path::{Path, PathBuf},
     sync::mpsc::{self, Receiver, TryRecvError},
 };
 
@@ -88,7 +90,24 @@ impl Clipboard {
         self.suppress_until = now.saturating_add(Duration::from_millis(250));
         !suppressed && self.pending.is_none()
     }
+    /// Read the clipboard: its image, or else its text.
     pub fn start(&mut self, session: &mut Session, now: Duration) {
+        self.start_with(session, now, read);
+    }
+    /// Attach the image at `path`, which is all the pasted `text` names. A
+    /// file that cannot be attached leaves its path in the draft.
+    pub fn start_file(&mut self, session: &mut Session, now: Duration, path: PathBuf, text: &str) {
+        let text = text.to_owned();
+        self.start_with(session, now, move || {
+            Ok(image_at(&path).map_or(Paste::Text(text), Paste::Image))
+        });
+    }
+    fn start_with(
+        &mut self,
+        session: &mut Session,
+        now: Duration,
+        read: impl FnOnce() -> Result<Paste, String> + Send + 'static,
+    ) {
         if !self.accept_paste(now) {
             return;
         }
@@ -174,6 +193,14 @@ fn read() -> Result<Paste, String> {
     if let Ok(image) = clipboard.get_image() {
         return encode(image.width, image.height, &image.bytes).map(Paste::Image);
     }
+    // A file copied in the Explorer is on the clipboard by its path alone.
+    if cfg!(windows)
+        && let Ok(files) = clipboard.get().file_list()
+        && let [path] = files.as_slice()
+    {
+        let text = || Paste::Text(path.display().to_string());
+        return Ok(image_at(path).map_or_else(text, Paste::Image));
+    }
     let text = clipboard
         .get_text()
         .map_err(|_| "The clipboard contains no readable image or text")?;
@@ -181,6 +208,38 @@ fn read() -> Result<Paste, String> {
         return Err(INPUT_TOO_LONG.into());
     }
     Ok(Paste::Text(text))
+}
+
+/// The PNG file a paste names, when it holds nothing but an absolute path.
+/// Windows Terminal pastes a copied file so.
+pub(crate) fn image_file(text: &str) -> Option<PathBuf> {
+    let text = text.trim();
+    let quoted = text.strip_prefix('"').and_then(|t| t.strip_suffix('"'));
+    let path = Path::new(quoted.unwrap_or(text));
+    let png = path
+        .extension()
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("png"));
+    (png && path.is_absolute()).then(|| path.to_owned())
+}
+
+/// The PNG at `path`, when it is within the limits of an attachment.
+fn image_at(path: &Path) -> Option<ImageUpload> {
+    let limit = MAX_IMAGE_BYTES as u64;
+    if !std::fs::metadata(path).ok()?.is_file() {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    File::open(path)
+        .ok()?
+        .take(limit + 1)
+        .read_to_end(&mut bytes)
+        .ok()?;
+    let reader = png::Decoder::new(Cursor::new(&bytes)).read_info().ok()?;
+    let (width, height) = reader.info().size();
+    let fits = bytes.len() as u64 <= limit
+        && u64::from(width) * u64::from(height) <= MAX_IMAGE_PIXELS
+        && reader.info().animation_control.is_none();
+    fits.then(|| ImageUpload::png("clipboard.png", STANDARD.encode(&bytes), width, height))
 }
 
 fn encode(width: usize, height: usize, bytes: &[u8]) -> Result<ImageUpload, String> {
@@ -229,6 +288,7 @@ impl Write for Bounded {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use roomkit_tui_protocol::{Actor, Snapshot};
     #[test]
     fn buffered_paste_presses_do_not_duplicate_images() {
         let mut clipboard = Clipboard::default();
@@ -252,6 +312,52 @@ mod tests {
         assert!(!format!("{image:?}").contains(&image.data));
         Ok(())
     }
+    /// Windows Terminal pastes a copied file, such as a saved screenshot, as
+    /// its path.
+    #[test]
+    fn a_pasted_png_path_attaches_the_image_or_stays_text() -> Result<(), Box<dyn std::error::Error>>
+    {
+        let directory = std::env::temp_dir().join(format!("rk-tui-paste-{}", std::process::id()));
+        std::fs::create_dir_all(&directory)?;
+        let path = directory.join("Capture d’écran.PNG");
+        let image = encode(2, 1, &[7; 8])?;
+        std::fs::write(&path, STANDARD.decode(&image.data)?)?;
+        let text = path.display().to_string();
+        assert_eq!(image_file(&text).as_ref(), Some(&path));
+        assert_eq!(image_file(&format!("\"{text}\"\n")).as_ref(), Some(&path));
+        for other in ["capture.png", "", "\"", "See this image"] {
+            assert_eq!(image_file(other), None);
+        }
+        assert_eq!(
+            image_file(&directory.join("notes.txt").display().to_string()),
+            None
+        );
+
+        let paste = |path: &Path, attach| {
+            let mut session = Session::default();
+            session.snapshot = Some(Snapshot::new("room", "Room", Actor::new("agent", "Agent")));
+            if let Some(snapshot) = &mut session.snapshot {
+                snapshot.can_attach_images = attach;
+            }
+            let mut clipboard = Clipboard::default();
+            clipboard.start_file(&mut session, Duration::ZERO, path.to_owned(), "the path");
+            written(&mut clipboard, &mut session);
+            session
+        };
+        let session = paste(&path, true);
+        assert_eq!(session.images(), [image]);
+        assert_eq!(session.editor.text(), "");
+        // Not an image, and no file at all.
+        std::fs::write(&path, "text")?;
+        for path in [path.as_path(), &directory.join("missing.png"), &directory] {
+            let session = paste(path, true);
+            assert!(session.images().is_empty());
+            assert_eq!(session.editor.text(), "the path");
+        }
+        std::fs::remove_dir_all(directory)?;
+        Ok(())
+    }
+
     /// Poll until the copy's own write of the clipboard has answered.
     fn written(clipboard: &mut Clipboard, session: &mut Session) {
         let deadline = std::time::Instant::now() + Duration::from_secs(5);

@@ -49,7 +49,7 @@ drive it.
 - **Mouse support**: click to expand tool details, drag to copy through OSC 52
   (and to the Mac's own clipboard on macOS), or leave selection entirely to
   the terminal.
-- **Clipboard images**: attach PNG images with Ctrl+V when the host accepts them.
+- **Clipboard images**: attach PNG images with Ctrl+V (Alt+V on Windows) when the host accepts them.
 - **Terminal integration**: optional [OSC 7501](https://www.superlogical.com/rex/docs/build/program-status)
   program status reporting.
 - **Forward-compatible protocol**: refusals carry a stable error code, and an
@@ -417,7 +417,7 @@ that, and a very long reasoning keeps its end. The engine forwards the kit's
 | Shift+F2 | Expand or collapse all tools and reasoning blocks |
 | Alt+Up, Alt+Down | Focus the previous or next tool or reasoning block |
 | Shift+Tab | Switch to the host's next interaction mode; in a menu, move up |
-| Ctrl+V | Paste text, or an image when the host accepts images |
+| Ctrl+V, or Alt+V on Windows | Paste text, or an image when the host accepts images |
 | Alt+Backspace | Remove the last attached image |
 | Esc (error visible) | Close the error and keep the current draft or form |
 | F3 (long error) | Read the next page of the error |

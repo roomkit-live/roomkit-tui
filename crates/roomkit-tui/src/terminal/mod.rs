@@ -247,7 +247,16 @@ impl View {
                 self.redraw.dirty = true;
                 self.selection = None;
                 self.session.quit_until = None;
-                paste(&mut self.session, &text);
+                if cfg!(windows)
+                    && accepts_image(&self.session)
+                    && let Some(path) = crate::clipboard::image_file(&text)
+                {
+                    let now = self.now();
+                    self.clipboard
+                        .start_file(&mut self.session, now, path, &text);
+                } else {
+                    paste(&mut self.session, &text);
+                }
             }
             Input::Mouse(mouse)
                 if self.terminal.options.selection == crate::SelectionMode::CopyOnSelect =>
@@ -321,7 +330,7 @@ impl View {
         if keys::acts_unseen(frame, &self.session, key) {
             return true;
         }
-        if keys::is_ctrl(key, 'v')
+        if keys::reads_clipboard(key)
             && key.kind == KeyEventKind::Press
             && focus == Focus::Composer
             && !self.session.images_pending()
@@ -332,6 +341,15 @@ impl View {
         }
         false
     }
+}
+
+/// Whether an image pasted now would be attached to the draft.
+fn accepts_image(session: &Session) -> bool {
+    session.focus() == Focus::Composer
+        && !session.images_pending()
+        && session
+            .snapshot()
+            .is_some_and(|snapshot| snapshot.can_attach_images)
 }
 
 /// The input that is waiting. The Windows console's, put back as a Unix

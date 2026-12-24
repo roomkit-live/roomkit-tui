@@ -32,6 +32,15 @@ pub(super) fn is_ctrl(key: KeyEvent, c: char) -> bool {
     key.code == KeyCode::Char(c) && key.modifiers.contains(KeyModifiers::CONTROL)
 }
 
+/// The key that reads the clipboard: Ctrl+V, and Alt+V on Windows. Windows
+/// Terminal keeps Ctrl+V for its own paste, which sends nothing when the
+/// clipboard holds an image.
+pub(super) fn reads_clipboard(key: KeyEvent) -> bool {
+    let alt_v = matches!(key.code, KeyCode::Char('v' | 'V'))
+        && key.modifiers - KeyModifiers::SHIFT == KeyModifiers::ALT;
+    is_ctrl(key, 'v') || (cfg!(windows) && alt_v)
+}
+
 /// Ctrl+C or Ctrl+D: either confirms an armed exit.
 pub(super) fn is_quit_key(key: KeyEvent) -> bool {
     is_ctrl(key, 'c') || is_ctrl(key, 'd')

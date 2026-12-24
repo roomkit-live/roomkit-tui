@@ -344,13 +344,17 @@ its default handler refuses images.
 The transport carries base64 PNG bytes, never client filesystem paths.
 
 With a capable host, Ctrl+V reads an image (or text) from the native clipboard.
+On Windows, use Alt+V: Windows Terminal keeps Ctrl+V for its own paste, which
+sends nothing when the clipboard holds an image. For a copied file, it sends the
+path: the path of a PNG file attaches the image, or stays text when the host does
+not accept images.
 The composer shows attachment labels; Alt+Backspace removes the last image.
 Up to four images, each at most 4 MiB and 16 million pixels, may accompany a
 message, including an image-only message. Validation errors preserve the draft.
 Images cannot accompany slash commands or composer actions. Native clipboard
 access needs a local desktop session; SSH alone cannot expose the clipboard of
-the connecting computer. Linux X11, Wayland data-control and macOS backends are
-provided by `arboard`.
+the connecting computer. Linux X11, Wayland data-control, macOS and Windows
+backends are provided by `arboard`.
 
 ## Context and usage
 
